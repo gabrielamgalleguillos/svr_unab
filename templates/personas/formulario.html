@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
+{% block contenido %}
+<form method="post" novalidate class="space-y-6">
+  {% csrf_token %}
+  <div class="flex items-center justify-between flex-wrap gap-3">
+    <h2 class="font-bold text-gray-800 text-xl"><i class="fas fa-user-pen mr-2 text-primario-600"></i>{{ titulo }}</h2>
+    <div class="flex gap-2">
+      <a href="{% if persona %}{% url 'personas:detalle' persona.pk %}{% else %}{% url 'personas:lista' %}{% endif %}" class="boton-secundario">Cancelar</a>
+      <button type="submit" class="boton-primario"><i class="fas fa-floppy-disk mr-1"></i> Guardar</button>
+    </div>
+  </div>
+
+  {% if form.non_field_errors or form_domicilio.non_field_errors %}
+  <div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3 flex items-center gap-2">
+    <i class="fas fa-circle-exclamation"></i> {{ form.non_field_errors.0|default:form_domicilio.non_field_errors.0 }}
+  </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Datos de la persona -->
+    <div class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+      <h3 class="font-semibold text-gray-700"><i class="fas fa-id-card mr-2 text-primario-600"></i>Datos personales y pena</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {% for campo in form %}
+        <div class="{% if campo.name == 'email' %}sm:col-span-2{% endif %}">
+          <label class="etiqueta" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {{ campo }}
+          {% for error in campo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Domicilio y geocerca -->
+    <div class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+      <h3 class="font-semibold text-gray-700"><i class="fas fa-house-flag mr-2 text-primario-600"></i>Domicilio y geocerca</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2">
+          <label class="etiqueta" for="id_direccion_texto">Dirección</label>
+          {{ form_domicilio.direccion_texto }}
+          {% for error in form_domicilio.direccion_texto.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+        </div>
+        <div>
+          <label class="etiqueta" for="id_comuna">Comuna</label>
+          {{ form_domicilio.comuna }}
+          {% for error in form_domicilio.comuna.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+        </div>
+        <div>
+          <label class="etiqueta" for="id_region">Región</label>
+          {{ form_domicilio.region }}
+        </div>
+      </div>
+
+      <button type="button" id="btn-ubicar" class="boton-secundario w-full"
+              data-url="{% url 'personas:geocodificar' %}">
+        <i class="fas fa-location-crosshairs mr-1"></i> Ubicar dirección en el mapa
+      </button>
+      <p id="estado-ubicacion" class="text-xs text-gray-500">Si la dirección no aparece o queda imprecisa, arrastre el marcador o haga clic en el mapa.</p>
+
+      <div id="mapa" class="h-72 rounded-xl border"></div>
+
+      <div>
+        <label class="etiqueta" for="id_radio_metros">Radio de la geocerca: <span id="valor-radio">{{ form_domicilio.radio_metros.value|default:100 }}</span> m</label>
+        <input type="range" id="id_radio_metros" name="radio_metros" min="50" max="100" step="5"
+               value="{{ form_domicilio.radio_metros.value|default:100 }}" class="w-full accent-primario-600">
+        {% for error in form_domicilio.radio_metros.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+      </div>
+      {{ form_domicilio.latitud }}{{ form_domicilio.longitud }}
+      {{ form_domicilio.fuente_geocodificacion }}{{ form_domicilio.precision_geocodificacion }}
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/mapa_domicilio.js' %}"></script>
+{% endblock %}

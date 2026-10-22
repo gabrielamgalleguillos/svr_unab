@@ -1,0 +1,9 @@
+{% if persona.estado == "ACTIVA" %}
+  <span class="insignia bg-green-100 text-green-700"><i class="fas fa-check mr-1"></i>Enrolada</span>
+{% elif persona.estado == "REVISION_MANUAL" %}
+  <span class="insignia bg-amber-100 text-amber-700"><i class="fas fa-user-check mr-1"></i>Revisión manual</span>
+{% elif persona.estado == "BAJA" %}
+  <span class="insignia bg-gray-200 text-gray-600"><i class="fas fa-ban mr-1"></i>Baja</span>
+{% else %}
+  <span class="insignia bg-yellow-100 text-yellow-700"><i class="fas fa-clock mr-1"></i>Pendiente</span>
+{% endif %}

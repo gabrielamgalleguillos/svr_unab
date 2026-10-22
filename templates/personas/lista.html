@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block titulo %}Personas{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b flex items-center justify-between flex-wrap gap-3">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-users mr-2 text-primario-600"></i>Personas controladas</h2>
+    {% if es_admin_casos %}
+    <a href="{% url 'personas:crear' %}" class="boton-primario"><i class="fas fa-user-plus mr-1"></i> Agregar</a>
+    {% endif %}
+  </div>
+
+  <form method="get" class="px-6 py-4 border-b bg-gray-50 grid grid-cols-1 md:grid-cols-4 gap-3">
+    <div class="relative md:col-span-2">
+      <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+      <input type="search" name="q" value="{{ q }}" placeholder="Buscar por RUT o nombre" class="campo pl-9">
+    </div>
+    <select name="estado" class="campo" onchange="this.form.submit()">
+      <option value="">Vigentes (todas menos bajas)</option>
+      {% for valor, nombre in estados %}<option value="{{ valor }}" {% if valor == estado %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+    <select name="tipo" class="campo" onchange="this.form.submit()">
+      <option value="">Todas las penas</option>
+      {% for valor, nombre in tipos %}<option value="{{ valor }}" {% if valor == tipo %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </form>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Nombre</th>
+          <th class="px-4 py-3 text-left">RUT</th>
+          <th class="px-4 py-3 text-left">Pena</th>
+          <th class="px-4 py-3 text-center">Horario</th>
+          <th class="px-4 py-3 text-center">Estado</th>
+          <th class="px-4 py-3 text-center">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for p in pagina %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3">
+            <p class="font-medium">{{ p.nombre_completo }}</p>
+            <p class="text-xs text-gray-400 truncate max-w-xs">{{ p.domicilio_vigente|default:"Sin domicilio" }}</p>
+          </td>
+          <td class="px-4 py-3 font-mono text-gray-600">{{ p.rut_formateado }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ p.get_tipo_pena_display }}</td>
+          <td class="px-4 py-3 text-center text-gray-600">{{ p.hora_inicio_control|time:"H:i" }} – {{ p.hora_fin_control|time:"H:i" }}</td>
+          <td class="px-4 py-3 text-center">{% include "personas/_estado.html" with persona=p %}</td>
+          <td class="px-4 py-3">
+            <div class="flex items-center justify-center gap-1">
+              <a href="{% url 'personas:detalle' p.pk %}" title="Ver ficha" class="bg-primario-600 hover:bg-primario-700 text-white text-xs px-2 py-1.5 rounded-lg transition"><i class="fas fa-eye"></i></a>
+              {% if es_admin_casos and p.estado != "BAJA" %}
+              <a href="{% url 'personas:editar' p.pk %}" title="Editar" class="bg-amber-500 hover:bg-amber-600 text-white text-xs px-2 py-1.5 rounded-lg transition"><i class="fas fa-pen"></i></a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="px-4 py-10 text-center text-gray-400">
+          <i class="fas fa-user-slash text-3xl mb-2 block"></i>No hay personas que coincidan con la búsqueda.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagina.has_other_pages %}
+  <div class="px-6 py-3 border-t flex items-center justify-between text-sm text-gray-500">
+    <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} personas</span>
+    <div class="flex gap-2">
+      {% if pagina.has_previous %}<a class="boton-secundario" href="?q={{ q|urlencode }}&estado={{ estado }}&tipo={{ tipo }}&pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+      {% if pagina.has_next %}<a class="boton-secundario" href="?q={{ q|urlencode }}&estado={{ estado }}&tipo={{ tipo }}&pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}{{ persona.nombre_completo }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
+{% block contenido %}
+<div class="flex items-center justify-between flex-wrap gap-3">
+  <div>
+    <h2 class="font-bold text-gray-800 text-xl">{{ persona.nombre_completo }}</h2>
+    <p class="text-sm text-gray-500 font-mono">{{ persona.rut_formateado }}</p>
+  </div>
+  <div class="flex gap-2 items-center">
+    {% include "personas/_estado.html" %}
+    {% if es_admin_casos and persona.estado != "BAJA" %}
+    <a href="{% url 'personas:editar' persona.pk %}" class="boton-secundario"><i class="fas fa-pen mr-1"></i> Editar</a>
+    <button type="button" onclick="document.getElementById('modal-baja').classList.remove('hidden')" class="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"><i class="fas fa-user-slash mr-1"></i> Dar de baja</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="bg-white rounded-xl shadow-sm p-6 space-y-3 text-sm">
+    <h3 class="font-semibold text-gray-700 mb-2"><i class="fas fa-id-card mr-2 text-primario-600"></i>Datos</h3>
+    <p><span class="text-gray-500">Pena:</span> {{ persona.get_tipo_pena_display }}</p>
+    <p><span class="text-gray-500">Vigencia:</span> {{ persona.fecha_inicio_pena|date:"d/m/Y" }} – {{ persona.fecha_fin_pena|date:"d/m/Y" }}</p>
+    <p><span class="text-gray-500">Horario de control:</span> {{ persona.hora_inicio_control|time:"H:i" }} – {{ persona.hora_fin_control|time:"H:i" }}</p>
+    <p><span class="text-gray-500">Teléfono:</span> {{ persona.telefono }}</p>
+    <p><span class="text-gray-500">Correo:</span> {{ persona.email|default:"—" }}</p>
+    <p><span class="text-gray-500">Canal preferido:</span> {{ persona.get_canal_preferido_display }}</p>
+    <p class="text-xs text-gray-400 pt-2 border-t">Registrada por {{ persona.creado_por }} el {{ persona.creado_en|date:"d/m/Y H:i" }}</p>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm p-6 lg:col-span-2 space-y-3">
+    <h3 class="font-semibold text-gray-700"><i class="fas fa-house-flag mr-2 text-primario-600"></i>Domicilio y geocerca</h3>
+    {% if domicilio %}
+    <p class="text-sm">{{ domicilio.direccion_texto }}, {{ domicilio.comuna }}{% if domicilio.region %}, {{ domicilio.region }}{% endif %}</p>
+    <p class="text-xs text-gray-500">
+      Radio {{ domicilio.radio_metros }} m · {{ domicilio.get_fuente_geocodificacion_display }} ·
+      Precisión: {{ domicilio.get_precision_geocodificacion_display }}
+    </p>
+    <div id="mapa" class="h-72 rounded-xl border"></div>
+    {{ mapa|json_script:"datos-mapa" }}
+    {% else %}
+    <p class="text-sm text-gray-400">Sin domicilio registrado.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if es_admin_casos %}
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b"><h3 class="font-semibold text-gray-700"><i class="fas fa-clock-rotate-left mr-2 text-primario-600"></i>Historial de movimientos</h3></div>
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+      <tr><th class="px-4 py-3 text-left">Fecha</th><th class="px-4 py-3 text-left">Movimiento</th><th class="px-4 py-3 text-left">Funcionario</th><th class="px-4 py-3 text-left">Detalle</th></tr>
+    </thead>
+    <tbody class="divide-y">
+      {% for m in movimientos %}
+      <tr>
+        <td class="px-4 py-3 text-gray-600">{{ m.creado_en|date:"d/m/Y H:i" }}</td>
+        <td class="px-4 py-3">{{ m.get_tipo_display }}</td>
+        <td class="px-4 py-3 text-gray-600">{{ m.usuario }}</td>
+        <td class="px-4 py-3 text-xs text-gray-500">{% if m.detalle.motivo %}{{ m.detalle.motivo }}{% elif m.detalle.campos %}Campos: {{ m.detalle.campos|join:", " }}{% endif %}{% if m.detalle.domicilio_nuevo %} · Nuevo domicilio{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Modal de baja -->
+<div id="modal-baja" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-[1000]">
+  <form method="post" action="{% url 'personas:baja' persona.pk %}" class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md space-y-4">
+    {% csrf_token %}
+    <h3 class="font-bold text-gray-800 text-lg">Dar de baja a {{ persona.nombre_completo }}</h3>
+    <p class="text-sm text-gray-500">La persona dejará de recibir controles. Su historial se conserva.</p>
+    <label class="etiqueta" for="id_motivo">Motivo</label>
+    {{ form_baja.motivo }}
+    <div class="flex justify-end gap-2">
+      <button type="button" onclick="document.getElementById('modal-baja').classList.add('hidden')" class="boton-secundario">Cancelar</button>
+      <button type="submit" class="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">Confirmar baja</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if domicilio %}<script src="{% static 'js/mapa_detalle.js' %}"></script>{% endif %}
+{% endblock %}
