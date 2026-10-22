@@ -1,0 +1,10 @@
+# Geocerca y mensajería (cualquier Python 3.12+)
+requests>=2.32
+geopy>=2.4
+python-dotenv>=1.0
+
+# Biometría (Python 3.12). DeepFace instala TensorFlow; el anti-spoofing requiere PyTorch.
+deepface>=0.0.93
+tf-keras
+torch
+psutil

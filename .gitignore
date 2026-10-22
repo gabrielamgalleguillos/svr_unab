@@ -18,3 +18,8 @@ __pycache__/
 *.docx
 *.sql.gz
 respaldos/
+
+# Spike: imágenes y resultados de prueba
+spike/datos/
+spike/resultados/
+.venv*/
