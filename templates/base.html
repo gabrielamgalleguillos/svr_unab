@@ -5,33 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{% block titulo %}Panel{% endblock %} – SVR</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="{% static 'js/tailwind.config.js' %}"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="{% static 'css/svr.css' %}">
 {% block head %}{% endblock %}
 </head>
 <body class="bg-gray-100 min-h-screen">
 
-<header class="bg-indigo-700 text-white shadow">
+<header class="bg-primario-700 text-white shadow">
   <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between flex-wrap gap-3">
     <a href="{% url 'core:inicio' %}" class="flex items-center gap-3">
       <i class="fas fa-shield-halved text-2xl"></i>
       <div>
         <h1 class="text-xl font-bold">SVR</h1>
-        <p class="text-indigo-200 text-xs">Verificación Remota de Penas Sustitutivas</p>
+        <p class="text-primario-200 text-xs">Verificación Remota de Penas Sustitutivas</p>
       </div>
     </a>
     <nav class="flex flex-wrap gap-2">
       {% block nav %}
-      <a href="{% url 'core:inicio' %}" class="nav-boton {% if request.resolver_match.url_name == 'inicio' %}nav-activo{% endif %}"><i class="fas fa-gauge mr-1"></i>Panel</a>
+      {% with app=request.resolver_match.app_name vista=request.resolver_match.url_name %}
+      <a href="{% url 'core:inicio' %}" class="nav-boton {% if vista == 'inicio' %}nav-activo{% endif %}"><i class="fas fa-gauge mr-1"></i>Panel</a>
+      <a href="{% url 'personas:lista' %}" class="nav-boton {% if app == 'personas' and vista != 'crear' %}nav-activo{% endif %}"><i class="fas fa-users mr-1"></i>Personas</a>
+      {% if es_admin_casos %}
+      <a href="{% url 'personas:crear' %}" class="nav-boton {% if app == 'personas' and vista == 'crear' %}nav-activo{% endif %}"><i class="fas fa-user-plus mr-1"></i>Agregar</a>
+      {% endif %}
+      {% endwith %}
       {% if user.is_staff %}
       <a href="{% url 'admin:index' %}" class="nav-boton"><i class="fas fa-users-gear mr-1"></i>Administración</a>
       {% endif %}
       {% endblock %}
     </nav>
-    <div class="flex items-center gap-3 text-sm text-indigo-200">
+    <div class="flex items-center gap-3 text-sm text-primario-200">
       <i class="fas fa-user-circle text-lg"></i>
       <span>{{ user.nombre_completo|default:user.email }}</span>
-      <span class="bg-indigo-500 text-white text-xs px-2 py-0.5 rounded-full">{{ rol_usuario }}</span>
+      <span class="bg-primario-500 text-white text-xs px-2 py-0.5 rounded-full">{{ rol_usuario }}</span>
       <form method="post" action="{% url 'core:logout' %}" class="inline">
         {% csrf_token %}
         <button type="submit" title="Cerrar sesión" class="hover:text-white ml-1"><i class="fas fa-right-from-bracket"></i></button>

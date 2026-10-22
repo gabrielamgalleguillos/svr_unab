@@ -5,18 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Iniciar sesión – SVR</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="{% static 'js/tailwind.config.js' %}"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-gradient-to-br from-indigo-900 to-slate-800 min-h-screen flex items-center justify-center p-4">
+<body class="bg-gradient-to-br from-primario-900 to-slate-800 min-h-screen flex items-center justify-center p-4">
 
 <div class="w-full max-w-md">
 
   <div class="text-center mb-8">
-    <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-500 rounded-2xl shadow-lg mb-4">
+    <div class="inline-flex items-center justify-center w-16 h-16 bg-primario-500 rounded-2xl shadow-lg mb-4">
       <i class="fas fa-shield-halved text-white text-2xl"></i>
     </div>
     <h1 class="text-2xl font-bold text-white">Sistema de Verificación Remota</h1>
-    <p class="text-indigo-300 text-sm mt-1">Acceso restringido a personal autorizado</p>
+    <p class="text-primario-300 text-sm mt-1">Acceso restringido a personal autorizado</p>
   </div>
 
   <div class="bg-white rounded-2xl shadow-2xl p-8">
@@ -37,7 +38,7 @@
           <i class="fas fa-envelope absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
           <input type="email" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}" required autofocus
             value="{{ form.username.value|default_if_none:'' }}"
-            class="w-full border border-gray-300 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm"
+            class="w-full border border-gray-300 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-primario-500 focus:border-primario-500 outline-none text-sm"
             placeholder="funcionario@ejemplo.cl">
         </div>
       </div>
@@ -47,7 +48,7 @@
         <div class="relative">
           <i class="fas fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
           <input type="password" name="{{ form.password.html_name }}" id="pwd" required
-            class="w-full border border-gray-300 rounded-xl pl-10 pr-10 py-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm"
+            class="w-full border border-gray-300 rounded-xl pl-10 pr-10 py-3 focus:ring-2 focus:ring-primario-500 focus:border-primario-500 outline-none text-sm"
             placeholder="••••••••">
           <button type="button" id="ver-pwd" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" aria-label="Mostrar contraseña">
             <i class="fas fa-eye" id="icono-ojo"></i>
@@ -55,7 +56,7 @@
         </div>
       </div>
 
-      <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition mt-2">
+      <button type="submit" class="w-full bg-primario-600 hover:bg-primario-700 text-white font-semibold py-3 rounded-xl transition mt-2">
         Ingresar
       </button>
     </form>

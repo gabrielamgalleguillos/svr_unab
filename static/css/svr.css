@@ -1,16 +1,23 @@
-/* Estilos propios del SVR (el resto viene de Tailwind) */
+/* Estilos propios del SVR (el resto viene de Tailwind).
+   Los colores se definen una sola vez aquí y en static/js/tailwind.config.js. */
+
+:root {
+  --primario-50: #eef2ff;
+  --primario-700: #4338ca;
+  --primario-800: #3730a3;
+}
 
 .nav-boton {
   background: #fff;
-  color: #4338ca;
+  color: var(--primario-700);
   font-size: 0.875rem;
   font-weight: 600;
   padding: 0.5rem 0.75rem;
   border-radius: 0.5rem;
   transition: background-color 0.15s;
 }
-.nav-boton:hover { background: #eef2ff; }
-.nav-activo, .nav-activo:hover { background: #3730a3; color: #fff; }
+.nav-boton:hover { background: var(--primario-50); }
+.nav-activo, .nav-activo:hover { background: var(--primario-800); color: #fff; }
 
 .insignia {
   display: inline-block;
@@ -19,3 +26,36 @@
   padding: 0.25rem 0.5rem;
   border-radius: 9999px;
 }
+
+.campo {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.875rem;
+  outline: none;
+}
+.campo:focus { border-color: var(--primario-700); box-shadow: 0 0 0 2px var(--primario-50); }
+.etiqueta { display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.25rem; }
+.error-campo { color: #b91c1c; font-size: 0.75rem; margin-top: 0.25rem; }
+
+.boton-primario {
+  background: var(--primario-700);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  transition: background-color 0.15s;
+}
+.boton-primario:hover { background: var(--primario-800); }
+.boton-secundario {
+  background: #fff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+}
+.boton-secundario:hover { background: #f9fafb; }
