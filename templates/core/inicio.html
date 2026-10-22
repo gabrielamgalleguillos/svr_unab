@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block titulo %}Panel de control{% endblock %}
+
+{% block contenido %}
+<!-- KPIs -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-indigo-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Personas</p>
+    <p class="text-3xl font-bold text-indigo-700">{{ total_personas }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-green-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Enroladas</p>
+    <p class="text-3xl font-bold text-green-600">{{ enroladas }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-blue-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Verificados hoy</p>
+    <p class="text-3xl font-bold text-blue-600">{{ verificados_hoy }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-red-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Alertas hoy</p>
+    <p class="text-3xl font-bold text-red-600">{{ alertas_hoy }}</p>
+  </div>
+</div>
+
+<!-- Tabla de personas -->
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b flex items-center justify-between">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-users mr-2 text-indigo-600"></i>Personas controladas</h2>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Nombre</th>
+          <th class="px-4 py-3 text-left">RUT</th>
+          <th class="px-4 py-3 text-left">Pena</th>
+          <th class="px-4 py-3 text-center">Horario de control</th>
+          <th class="px-4 py-3 text-center">Estado</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for p in personas %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3">
+            <p class="font-medium">{{ p.nombre_completo }}</p>
+            <p class="text-xs text-gray-400 truncate max-w-xs">{{ p.domicilio_vigente|default:"Sin domicilio registrado" }}</p>
+          </td>
+          <td class="px-4 py-3 font-mono text-gray-600">{{ p.rut_formateado }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ p.get_tipo_pena_display }}</td>
+          <td class="px-4 py-3 text-center text-gray-600">{{ p.hora_inicio_control|time:"H:i" }} – {{ p.hora_fin_control|time:"H:i" }}</td>
+          <td class="px-4 py-3 text-center">
+            {% if p.estado == "ACTIVA" %}
+              <span class="insignia bg-green-100 text-green-700"><i class="fas fa-check mr-1"></i>Enrolada</span>
+            {% elif p.estado == "REVISION_MANUAL" %}
+              <span class="insignia bg-amber-100 text-amber-700"><i class="fas fa-user-check mr-1"></i>Revisión manual</span>
+            {% else %}
+              <span class="insignia bg-yellow-100 text-yellow-700"><i class="fas fa-clock mr-1"></i>Pendiente</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" class="px-4 py-10 text-center text-gray-400">
+            <i class="fas fa-user-slash text-3xl mb-2 block"></i>
+            Aún no hay personas registradas.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

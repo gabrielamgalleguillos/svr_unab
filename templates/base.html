@@ -1,0 +1,57 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block titulo %}Panel{% endblock %} – SVR</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{% static 'css/svr.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+<header class="bg-indigo-700 text-white shadow">
+  <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between flex-wrap gap-3">
+    <a href="{% url 'core:inicio' %}" class="flex items-center gap-3">
+      <i class="fas fa-shield-halved text-2xl"></i>
+      <div>
+        <h1 class="text-xl font-bold">SVR</h1>
+        <p class="text-indigo-200 text-xs">Verificación Remota de Penas Sustitutivas</p>
+      </div>
+    </a>
+    <nav class="flex flex-wrap gap-2">
+      {% block nav %}
+      <a href="{% url 'core:inicio' %}" class="nav-boton {% if request.resolver_match.url_name == 'inicio' %}nav-activo{% endif %}"><i class="fas fa-gauge mr-1"></i>Panel</a>
+      {% if user.is_staff %}
+      <a href="{% url 'admin:index' %}" class="nav-boton"><i class="fas fa-users-gear mr-1"></i>Administración</a>
+      {% endif %}
+      {% endblock %}
+    </nav>
+    <div class="flex items-center gap-3 text-sm text-indigo-200">
+      <i class="fas fa-user-circle text-lg"></i>
+      <span>{{ user.nombre_completo|default:user.email }}</span>
+      <span class="bg-indigo-500 text-white text-xs px-2 py-0.5 rounded-full">{{ rol_usuario }}</span>
+      <form method="post" action="{% url 'core:logout' %}" class="inline">
+        {% csrf_token %}
+        <button type="submit" title="Cerrar sesión" class="hover:text-white ml-1"><i class="fas fa-right-from-bracket"></i></button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+  {% for mensaje in messages %}
+  <div class="rounded-xl px-4 py-3 text-sm flex items-center gap-2 {% if mensaje.tags == 'error' %}bg-red-50 border border-red-200 text-red-700{% else %}bg-green-50 border border-green-200 text-green-700{% endif %}">
+    <i class="fas {% if mensaje.tags == 'error' %}fa-circle-exclamation{% else %}fa-circle-check{% endif %}"></i> {{ mensaje }}
+  </div>
+  {% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+
+<footer class="text-center text-xs text-gray-400 pb-6">
+  SVR · Proyecto de título · Ingeniería en Computación e Informática, UNAB
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

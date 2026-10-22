@@ -1,0 +1,21 @@
+/* Estilos propios del SVR (el resto viene de Tailwind) */
+
+.nav-boton {
+  background: #fff;
+  color: #4338ca;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  transition: background-color 0.15s;
+}
+.nav-boton:hover { background: #eef2ff; }
+.nav-activo, .nav-activo:hover { background: #3730a3; color: #fff; }
+
+.insignia {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+}
