@@ -87,7 +87,7 @@ Transversales: core.RegistroAcceso, core.Auditoria, verificacion.EventoSeguridad
 | creado_por_id, actualizado_por_id | FK Usuario | |
 
 **Domicilio**: se conserva el historial; solo uno está vigente.
-`id`, `persona_id FK`, `direccion_texto`, `comuna`, `region`, `latitud DECIMAL(9,6)`, `longitud DECIMAL(9,6)`, `radio_metros SMALLINT` (50–100, valor por defecto 100), `fuente_geocodificacion` (NOMINATIM, MANUAL), `respuesta_nominatim JSON`, `vigente BOOL`, `geocodificado_en`, `creado_por_id FK`.
+`id`, `persona_id FK`, `direccion_texto`, `comuna`, `region`, `latitud DECIMAL(9,6)`, `longitud DECIMAL(9,6)`, `radio_metros SMALLINT` (50–100, valor por defecto 100), `fuente_geocodificacion` (NOMINATIM, MANUAL), `precision_geocodificacion` (ALTA = número de casa, MEDIA = calle, BAJA = barrio o comuna), `respuesta_nominatim JSON`, `vigente BOOL`, `geocodificado_en`, `creado_por_id FK`.
 
 **MovimientoPersona**: evidencia del flujo 5.
 `id`, `persona_id FK`, `tipo` (ALTA_MANUAL, ALTA_CSV, EDICION, BAJA), `usuario_id FK`, `detalle JSON`, `lote_importacion_id FK NULL`, `creado_en`.

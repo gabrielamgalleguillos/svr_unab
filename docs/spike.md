@@ -55,7 +55,7 @@ Alternativas si falla (código abierto):
 
 Qué probar:
 1. Geocodificar 10 direcciones chilenas ficticias o públicas (por ejemplo, edificios públicos) con Nominatim: `User-Agent` propio con correo de contacto, `countrycodes=cl`, **1 solicitud por segundo** y caché local.
-2. Haversine en Python contra una distancia de referencia (por ejemplo, la calculada por `geopy.distance.geodesic`) con un error menor a 1 m en distancias bajo 1 km.
+2. Haversine en Python contra la distancia geodésica WGS84 (`geopy.distance.geodesic`) con un error relativo menor a 0,5 % (Haversine usa una Tierra esférica; a 100 m eso equivale a menos de 0,5 m).
 3. Clasificación dentro o fuera con radios de 50 y 100 m, usando puntos a 30, 90 y 150 m.
 4. Registrar qué direcciones Nominatim no encuentra o ubica con poca precisión (tipo `street` en lugar de `house`), lo que alimenta la historia S1-03 (ajuste manual en el mapa).
 
@@ -73,6 +73,48 @@ Nota: la prueba real de precisión del GPS del celular (R3) requiere HTTPS y se 
 | Correo (Mailpit) | `smtplib` hacia `localhost:1025` | Visible en `localhost:8025` | — (Mailpit es estable) |
 
 El script del spike ya usará una interfaz mínima `CanalNotificacion.enviar(destino, mensaje) -> ResultadoEnvio` para validar el diseño de proveedores intercambiables.
+
+## Cómo ejecutarlo
+
+```powershell
+# Desde C:\xampp\htdocs_tesis
+py -3.12 -m venv .venv-spike
+.venv-spike\Scripts\python.exe -m pip install -r spike\requirements-spike.txt
+copy spike\.env.example spike\.env      # y completar
+
+cd spike
+..\.venv-spike\Scripts\python.exe 02_geocerca.py
+..\.venv-spike\Scripts\python.exe 01_deepface.py          # requiere spike\datos\pares.csv y antispoofing.csv
+
+cd ..
+docker compose --env-file spike/.env -f docker/docker-compose.spike.yml up -d
+cd spike
+..\.venv-spike\Scripts\python.exe 03_mensajeria.py qr     # escanear resultados\qr.png con el número secundario
+..\.venv-spike\Scripts\python.exe 03_mensajeria.py enviar
+..\.venv-spike\Scripts\python.exe 03_mensajeria.py respaldo
+```
+
+Formato de `spike\datos\pares.csv` (las imágenes van en la misma carpeta, que está en `.gitignore`):
+
+```
+imagen_a,imagen_b,misma_persona,caso
+selfie1.jpg,selfie2.jpg,1,selfie-selfie
+selfie1.jpg,otra_persona.jpg,0,selfie-selfie
+selfie1.jpg,cedula.jpg,1,selfie-cedula
+```
+
+Formato de `spike\datos\antispoofing.csv`: `imagen,real` (1 = selfie tomada en vivo; 0 = foto de una pantalla o de una impresión).
+
+## Resultados
+
+| Componente | Prueba | Resultado | Decisión |
+|---|---|---|---|
+| Geocerca | Haversine vs. geodésica WGS84 (30, 90, 150 y 1000 m; 4 rumbos) | Error máximo 0,255 % (0,38 m a 150 m). Clasificación con radios de 50 y 100 m correcta en 16/16 puntos | **Seguir** |
+| Geocerca | Nominatim, 10 direcciones, 1 req/s | 10/10 geocodificadas, 0 respuestas 429, 21 s en total. 7/10 con número de casa; 2 resueltas solo a la calle (Av. República 252, Av. Brasil 2950) y 1 solo al barrio (Los Leones 567) | **Seguir, con ajuste:** 3 de cada 10 direcciones quedan lejos del domicilio real, así que el ajuste manual del punto en el mapa (S1-03) pasa de *Should* a ***Must***. Se guarda la precisión de la geocodificación en `Domicilio` |
+| Biometría | DeepFace: pares, selfie vs. cédula, anti-spoofing, DT-10, tiempos | Pendiente: requiere Python 3.12 e imágenes de prueba | — |
+| Mensajería | WhatsApp (Evolution API), SMS (Android), correo (Mailpit), cadena de respaldo | Pendiente: requiere Docker Desktop, número secundario y teléfono Android. Ya se comprobó que un canal caído devuelve `FALLIDO` sin cortar la ejecución | — |
+
+Ambiente de la ejecución de la geocerca: Windows 11, Python 3.13 (las dependencias de esa prueba no dependen de la versión), geopy 2.5.0, requests 2.34.2, 22-10-2026.
 
 ## Entregable
 

@@ -44,7 +44,7 @@ Métrica: enrolamiento ≤ 5 min; verificación exitosa ≥ 95 %.
 |---|---|---|---|
 | S1-01 | Como AC, quiero dar de alta a una persona controlada con RUT, nombre, contacto, dirección, tipo de pena y horario de control, para incorporarla al sistema. | M | RUT validado con DV; dirección geocodificada una sola vez; queda registrado quién y cuándo. |
 | S1-02 | Como AC, quiero cargar personas por CSV con geocodificación, para dar de alta varios casos a la vez. | M | Respeta 1 req/s; informe de filas aceptadas y rechazadas con el motivo; no duplica RUT. |
-| S1-03 | Como AC, quiero ajustar en un mapa Leaflet el punto del domicilio y el radio (50–100 m), para corregir geocodificaciones imprecisas. | S | El radio fuera de rango se rechaza; el cambio queda auditado. |
+| S1-03 | Como AC, quiero ajustar en un mapa Leaflet el punto del domicilio y el radio (50–100 m), para corregir geocodificaciones imprecisas. | M | El radio fuera de rango se rechaza; el cambio queda auditado. |
 | S1-04 | Como AC, quiero dar de baja a una persona (baja lógica), para que deje de recibir controles sin perder la evidencia. | M | No se generan tokens para personas dadas de baja; queda registrado quién y cuándo. |
 | S1-05 | Como PC, quiero enrolarme desde un enlace con foto de mi cédula y una selfie guiada, sin instalar nada, para quedar habilitado. | M | Funciona en Chrome Android y Safari iOS; face-api guía la captura (rostro centrado, parpadeo o giro). |
 | S1-06 | Como sistema, quiero comparar 1:1 la selfie con la foto de la cédula en el servidor (DeepFace) con anti-spoofing sobre la selfie, para evitar la suplantación. | M | El navegador nunca envía el resultado; se registran puntaje, umbral, modelo, anti-spoofing y hora. |
