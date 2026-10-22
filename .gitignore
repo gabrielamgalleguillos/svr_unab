@@ -1,0 +1,20 @@
+﻿# Referencias externas (GeoTrack contiene credenciales en config.php y context.md)
+referencias/
+
+# Secretos y datos sensibles
+.env
+*.pem
+media/
+biometria_cifrada/
+*.sqlite3
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Informes y respaldos
+*.docx
+*.sql.gz
+respaldos/
