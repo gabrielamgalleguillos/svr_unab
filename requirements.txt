@@ -4,6 +4,15 @@ django-environ==0.14.0
 cryptography==50.0.2
 django-extensions==4.1
 django-q2==1.10.0
+requests==2.34.2
+pillow==13.0.0
+
+# Biometría (verificación facial en el servidor). torch es necesario para el anti-spoofing.
+deepface==0.0.103
+tensorflow==2.21.0
+tf-keras
+torch==2.14.1
+werkzeug  # deepface lo importa pero no lo declara
 
 # Pruebas
 pytest==9.1.1

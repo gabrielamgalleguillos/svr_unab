@@ -135,6 +135,16 @@ RUT_MAX_INTENTOS = 3
 RUT_MINUTOS_BLOQUEO = 15
 BIOMETRIA_MAX_INTENTOS = 2
 
+# Verificación facial (DeepFace). Elegidos en S1-00 con 76 pares públicos e imágenes
+# reducidas a 1024 px: yunet tardó 0,58 s por comparación; con umbral 0,40 acertó 76/76
+# (distancia máxima misma persona 0,371; mínima entre personas distintas 0,587).
+# retinaface se descartó (~40 s por comparación en CPU). Recalibrar con datos del piloto.
+BIOMETRIA_MODELO = "Facenet512"
+BIOMETRIA_DETECTOR = "yunet"
+BIOMETRIA_METRICA = "cosine"
+BIOMETRIA_UMBRAL = env.float("BIOMETRIA_UMBRAL", default=0.40)
+BIOMETRIA_MAX_LADO_PX = 1024
+
 # Tareas programadas y reintentos (django-q2 con el ORM como broker)
 Q_CLUSTER = {
     "name": "svr",
