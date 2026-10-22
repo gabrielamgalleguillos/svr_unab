@@ -3,6 +3,7 @@ PyMySQL==1.2.3
 django-environ==0.14.0
 cryptography==50.0.2
 django-extensions==4.1
+pyOpenSSL==26.4.0  # runserver_plus con HTTPS (pruebas en el celular)
 django-q2==1.10.0
 requests==2.34.2
 pillow==13.0.0

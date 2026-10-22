@@ -19,3 +19,4 @@ staticfiles/
 # Herramientas locales
 .claude/
 *.pem
+certificados/
