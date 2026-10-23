@@ -1,15 +1,15 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core import roles
 
-from . import geocodificacion, servicios
+from . import geocodificacion, importacion, servicios
 from .forms import BajaForm, DomicilioForm, PersonaForm
-from .models import PersonaControlada
+from .models import LoteImportacion, PersonaControlada
 
 TODOS = (roles.ADMIN_CASOS, roles.CARABINEROS)
 
@@ -111,6 +111,51 @@ def baja(request, pk):
     else:
         messages.error(request, "Debe indicar el motivo de la baja.")
     return redirect("personas:detalle", pk=pk)
+
+
+@roles.rol_requerido(roles.ADMIN_CASOS)
+def importar(request):
+    if request.method == "POST":
+        archivo = request.FILES.get("archivo")
+        if archivo is None or not archivo.name.lower().endswith(".csv"):
+            messages.error(request, "Seleccione un archivo .csv.")
+        else:
+            try:
+                lote = importacion.crear_lote(archivo.name, archivo.read(), request.user)
+            except importacion.ErrorArchivo as error:
+                messages.error(request, str(error))
+            else:
+                if lote.filas_pendientes:
+                    importacion.encolar(lote)
+                return redirect("personas:lote", pk=lote.pk)
+    lotes = LoteImportacion.objects.filter(usuario=request.user)[:10]
+    return render(request, "personas/importar.html",
+                  {"lotes": lotes, "columnas": importacion.COLUMNAS,
+                   "max_filas": importacion.MAX_FILAS})
+
+
+@require_GET
+@roles.rol_requerido(roles.ADMIN_CASOS)
+def plantilla(request):
+    respuesta = HttpResponse(importacion.plantilla_csv(), content_type="text/csv; charset=utf-8")
+    respuesta["Content-Disposition"] = 'attachment; filename="plantilla_personas.csv"'
+    return respuesta
+
+
+@roles.rol_requerido(roles.ADMIN_CASOS)
+def lote(request, pk):
+    lote = get_object_or_404(LoteImportacion, pk=pk)
+    return render(request, "personas/lote.html", {"lote": lote})
+
+
+@require_GET
+@roles.rol_requerido(roles.ADMIN_CASOS)
+def lote_estado(request, pk):
+    """Consultado cada 2 segundos por la pantalla de progreso."""
+    lote = get_object_or_404(LoteImportacion, pk=pk)
+    return JsonResponse({"estado": lote.estado, "total": lote.total_filas,
+                         "aceptadas": lote.aceptadas, "rechazadas": lote.rechazadas,
+                         "porcentaje": lote.porcentaje})
 
 
 @require_GET

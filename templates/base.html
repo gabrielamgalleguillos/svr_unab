@@ -25,9 +25,10 @@
       {% block nav %}
       {% with app=request.resolver_match.app_name vista=request.resolver_match.url_name %}
       <a href="{% url 'core:inicio' %}" class="nav-boton {% if vista == 'inicio' %}nav-activo{% endif %}"><i class="fas fa-gauge mr-1"></i>Panel</a>
-      <a href="{% url 'personas:lista' %}" class="nav-boton {% if app == 'personas' and vista != 'crear' %}nav-activo{% endif %}"><i class="fas fa-users mr-1"></i>Personas</a>
+      <a href="{% url 'personas:lista' %}" class="nav-boton {% if app == 'personas' and vista in 'lista detalle editar' %}nav-activo{% endif %}"><i class="fas fa-users mr-1"></i>Personas</a>
       {% if es_admin_casos %}
       <a href="{% url 'personas:crear' %}" class="nav-boton {% if app == 'personas' and vista == 'crear' %}nav-activo{% endif %}"><i class="fas fa-user-plus mr-1"></i>Agregar</a>
+      <a href="{% url 'personas:importar' %}" class="nav-boton {% if app == 'personas' and vista in 'importar lote' %}nav-activo{% endif %}"><i class="fas fa-file-csv mr-1"></i>Importar CSV</a>
       {% endif %}
       {% endwith %}
       {% if user.is_staff %}

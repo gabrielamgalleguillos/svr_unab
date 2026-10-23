@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Importar CSV{% endblock %}
+
+{% block contenido %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="bg-white rounded-xl shadow-sm p-6 lg:col-span-2 space-y-5">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-file-csv mr-2 text-primario-600"></i>Importar personas desde CSV</h2>
+
+    <form method="post" enctype="multipart/form-data" class="space-y-4">
+      {% csrf_token %}
+      <label class="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-8 cursor-pointer hover:border-primario-400 hover:bg-primario-50 transition">
+        <i class="fas fa-cloud-arrow-up text-3xl text-primario-500 mb-2"></i>
+        <span id="nombre-archivo" class="text-sm text-gray-600">Haga clic para elegir el archivo .csv</span>
+        <input type="file" name="archivo" accept=".csv" class="hidden" required
+               onchange="document.getElementById('nombre-archivo').textContent = this.files[0] ? this.files[0].name : ''">
+      </label>
+      <div class="flex justify-end gap-2">
+        <a href="{% url 'personas:plantilla' %}" class="boton-secundario"><i class="fas fa-download mr-1"></i> Descargar plantilla</a>
+        <button type="submit" class="boton-primario"><i class="fas fa-upload mr-1"></i> Importar</button>
+      </div>
+    </form>
+
+    <div class="text-sm text-gray-600 space-y-2 border-t pt-4">
+      <p class="font-semibold text-gray-700">Formato</p>
+      <ul class="list-disc pl-5 space-y-1">
+        <li>Separado por punto y coma (como lo guarda Excel en Chile) o por comas. Máximo {{ max_filas }} filas.</li>
+        <li>Columnas: <span class="font-mono text-xs">{{ columnas|join:", " }}</span>.</li>
+        <li><b>tipo_pena</b>: «Remisión condicional» o «Reclusión nocturna». <b>canal</b>: WhatsApp, SMS o correo (si se omite, WhatsApp).</li>
+        <li>Fechas como 31-12-2026, horas como 22:00. <b>radio</b> entre 50 y 100 (si se omite, 100).</li>
+        <li>Cada dirección se ubica con OpenStreetMap a razón de una por segundo. Las que no se encuentren quedan rechazadas para agregarlas a mano.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+    <div class="px-6 py-4 border-b"><h3 class="font-semibold text-gray-700"><i class="fas fa-clock-rotate-left mr-2 text-primario-600"></i>Mis importaciones</h3></div>
+    <ul class="divide-y text-sm">
+      {% for l in lotes %}
+      <li>
+        <a href="{% url 'personas:lote' l.pk %}" class="block px-6 py-3 hover:bg-gray-50">
+          <p class="font-medium truncate">{{ l.archivo_nombre }}</p>
+          <p class="text-xs text-gray-500">{{ l.creado_en|date:"d/m/Y H:i" }} · {{ l.get_estado_display }} · {{ l.aceptadas }} aceptadas, {{ l.rechazadas }} rechazadas</p>
+        </a>
+      </li>
+      {% empty %}
+      <li class="px-6 py-6 text-gray-400 text-center">Aún no hay importaciones.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

@@ -109,19 +109,38 @@ class Domicilio(models.Model):
 
 
 class LoteImportacion(models.Model):
-    """Carga masiva de personas desde un archivo CSV."""
+    """Carga masiva de personas desde un archivo CSV (se procesa en segundo plano)."""
+
+    class Estado(models.TextChoices):
+        EN_COLA = "EN_COLA", "En cola"
+        PROCESANDO = "PROCESANDO", "Procesando"
+        TERMINADO = "TERMINADO", "Terminado"
+        ERROR = "ERROR", "Error"
 
     archivo_nombre = models.CharField(max_length=255)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.EN_COLA)
     total_filas = models.PositiveIntegerField(default=0)
     aceptadas = models.PositiveIntegerField(default=0)
     rechazadas = models.PositiveIntegerField(default=0)
     errores = models.JSONField(default=list, blank=True)
+    # Filas ya validadas que esperan geocodificación; se vacía al terminar (minimización de datos)
+    filas_pendientes = models.JSONField(default=list, blank=True)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     creado_en = models.DateTimeField(auto_now_add=True)
+    terminado_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "lote de importación"
         verbose_name_plural = "lotes de importación"
+        ordering = ["-creado_en"]
+
+    @property
+    def procesadas(self):
+        return self.aceptadas + self.rechazadas
+
+    @property
+    def porcentaje(self):
+        return round(100 * self.procesadas / self.total_filas) if self.total_filas else 100
 
 
 class MovimientoPersona(models.Model):

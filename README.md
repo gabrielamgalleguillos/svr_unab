@@ -79,6 +79,12 @@ Requisitos: XAMPP (con MySQL/MariaDB iniciado), Python 3.13 y Git.
    .venv\Scripts\python.exe manage.py runserver
    ```
 
+   En otra terminal, el procesador de tareas en segundo plano (importación CSV, comparación facial y envíos):
+
+   ```powershell
+   .venv\Scripts\python.exe manage.py qcluster
+   ```
+
 Las cuentas de funcionarios se crean en **Administración → Usuarios**, asignando el grupo *Administrador de casos* (Gendarmería) o *Funcionario de Carabineros*.
 
 ### Correo en desarrollo (Mailpit)
@@ -109,7 +115,7 @@ Los navegadores solo permiten usar la cámara y el GPS en sitios HTTPS (o en `lo
 
 3. Abrir en el celular la dirección `https://….trycloudflare.com` que aparece en la salida.
 
-`Ctrl+C` cierra el túnel y el servidor. La dirección cambia cada vez que se inicia. Mientras el túnel está abierto el sitio es accesible desde internet: en modo túnel se desactiva `DEBUG` y las cookies viajan solo por HTTPS, pero conviene cerrarlo al terminar cada prueba.
+El script levanta el servidor, el procesador de tareas y el túnel. `Ctrl+C` cierra los tres. La dirección cambia cada vez que se inicia. Mientras el túnel está abierto el sitio es accesible desde internet: en modo túnel se desactiva `DEBUG` y las cookies viajan solo por HTTPS, pero conviene cerrarlo al terminar cada prueba.
 
 ### Problema conocido de XAMPP
 
