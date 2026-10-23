@@ -19,11 +19,11 @@ from .models import LoteImportacion, MovimientoPersona, PersonaControlada
 
 logger = logging.getLogger(__name__)
 
-COLUMNAS = ["rut", "nombres", "apellidos", "telefono", "email", "tipo_pena", "hora_inicio",
+COLUMNAS = ["run", "nombres", "apellidos", "telefono", "email", "tipo_pena", "hora_inicio",
             "hora_fin", "fecha_inicio", "fecha_fin", "canal", "direccion", "comuna", "region",
             "radio"]
-OBLIGATORIAS = {"rut", "nombres", "apellidos", "telefono", "tipo_pena", "hora_inicio",
-                "hora_fin", "fecha_inicio", "fecha_fin", "direccion", "comuna"}
+OBLIGATORIAS = {"run", "nombres", "apellidos", "telefono", "tipo_pena", "hora_inicio",
+                "hora_fin", "fecha_inicio", "fecha_fin", "direccion", "comuna", "region"}
 MAX_FILAS = 500
 MAX_BYTES = 1024 * 1024
 
@@ -91,7 +91,7 @@ def a_datos_formulario(fila: dict) -> dict:
     """Convierte una fila del CSV a los campos de PersonaForm y DomicilioForm."""
     v = {k: (fila.get(k) or "").strip() for k in COLUMNAS}
     return {
-        "rut": v["rut"], "nombres": v["nombres"], "apellidos": v["apellidos"],
+        "run": v["run"], "nombres": v["nombres"], "apellidos": v["apellidos"],
         "telefono": v["telefono"], "email": v["email"],
         "tipo_pena": TIPOS_PENA.get(_sin_tildes(v["tipo_pena"]), v["tipo_pena"].upper()),
         "hora_inicio_control": v["hora_inicio"], "hora_fin_control": v["hora_fin"],
@@ -114,18 +114,18 @@ def _errores_formulario(*formularios) -> str:
 
 def validar(filas: list[dict]) -> tuple[list[dict], list[dict]]:
     """Devuelve (filas válidas, errores). Los números de fila cuentan el encabezado como fila 1."""
-    validas, errores, ruts = [], [], set()
+    validas, errores, runs = [], [], set()
     for numero, fila in enumerate(filas, start=2):
         datos = a_datos_formulario(fila)
         form, form_dom = PersonaForm(datos), DomicilioForm(datos)
         if not (form.is_valid() & form_dom.is_valid()):
-            errores.append({"fila": numero, "rut": datos["rut"],
+            errores.append({"fila": numero, "run": datos["run"],
                             "motivo": _errores_formulario(form, form_dom)})
-        elif form.cleaned_data["rut"] in ruts:
-            errores.append({"fila": numero, "rut": datos["rut"],
-                            "motivo": "RUT repetido dentro del archivo."})
+        elif form.cleaned_data["run"] in runs:
+            errores.append({"fila": numero, "run": datos["run"],
+                            "motivo": "RUN repetido dentro del archivo."})
         else:
-            ruts.add(form.cleaned_data["rut"])
+            runs.add(form.cleaned_data["run"])
             validas.append({"fila": numero, "datos": datos})
     return validas, errores
 
@@ -170,7 +170,7 @@ def _procesar_fila(lote: LoteImportacion, pendiente: dict) -> None:
     datos, numero = pendiente["datos"], pendiente["fila"]
     form, form_dom = PersonaForm(datos), DomicilioForm(datos)
     motivo = None
-    if not (form.is_valid() & form_dom.is_valid()):  # p. ej. el RUT se registró mientras tanto
+    if not (form.is_valid() & form_dom.is_valid()):  # p. ej. el RUN se registró mientras tanto
         motivo = _errores_formulario(form, form_dom)
     else:
         try:
@@ -183,7 +183,7 @@ def _procesar_fila(lote: LoteImportacion, pendiente: dict) -> None:
         lote.refresh_from_db(fields=["aceptadas", "rechazadas", "errores"])
         if motivo:
             lote.rechazadas += 1
-            lote.errores = lote.errores + [{"fila": numero, "rut": datos["rut"], "motivo": motivo}]
+            lote.errores = lote.errores + [{"fila": numero, "run": datos["run"], "motivo": motivo}]
         else:
             lote.aceptadas += 1
         lote.filas_pendientes = [p for p in lote.filas_pendientes if p["fila"] != numero]

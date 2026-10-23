@@ -1,8 +1,12 @@
-"""Geocodificación de domicilios con Nominatim (OpenStreetMap).
+"""Geocodificación de domicilios con OpenStreetMap.
 
-Respeta la política de uso de Nominatim: máximo 1 solicitud por segundo y
-User-Agent propio. Cada dirección se geocodifica una sola vez, al dar de alta.
+- Nominatim: ubica una dirección completa (alta manual con el botón del mapa y carga CSV).
+  Política de uso: máximo 1 solicitud por segundo y User-Agent propio.
+- Photon: sugerencias mientras se escribe la dirección. La política de Nominatim prohíbe
+  usarlo para autocompletar; Photon está hecho para eso y usa los mismos datos de OSM.
+Cada dirección se geocodifica una sola vez, al dar de alta.
 """
+import hashlib
 import logging
 import threading
 import time
@@ -11,10 +15,13 @@ from decimal import Decimal
 
 import requests
 from django.conf import settings
+from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
 URL_NOMINATIM = "https://nominatim.openstreetmap.org/search"
+URL_PHOTON = "https://photon.komoot.io/api/"
+CAJA_CHILE = "-76,-56,-66,-17"  # lon_min, lat_min, lon_max, lat_max (Chile continental)
 _candado = threading.Lock()
 _ultima_solicitud = 0.0
 
@@ -74,3 +81,54 @@ def geocodificar(direccion: str, comuna: str, region: str = "") -> Ubicacion | N
         nombre=r.get("display_name", ""),
         respuesta=r,
     )
+
+
+def _sugerencia(feature: dict) -> dict | None:
+    p = feature.get("properties", {})
+    if p.get("countrycode") != "CL":
+        return None
+    calle = p.get("street") or p.get("name")
+    if not calle:
+        return None
+    numero = p.get("housenumber")
+    direccion = f"{calle} {numero}" if numero else calle
+    comuna = p.get("city") or p.get("district") or p.get("locality") or p.get("county") or ""
+    region = p.get("state") or ""
+    lon, lat = feature["geometry"]["coordinates"]
+    return {
+        "direccion": direccion.upper(), "comuna": comuna.upper(), "region": region.upper(),
+        "lat": round(lat, 6), "lon": round(lon, 6),
+        "precision": "ALTA" if numero else "MEDIA",
+        "etiqueta": ", ".join(x for x in (direccion, comuna, region) if x).upper(),
+    }
+
+
+def sugerir(texto: str, limite: int = 6) -> list[dict]:
+    """Sugerencias de dirección mientras se escribe (Photon). Se guardan en caché 1 día."""
+    texto = " ".join(texto.split())
+    if len(texto) < 4:
+        return []
+    clave = "photon:" + hashlib.sha256(texto.lower().encode()).hexdigest()
+    guardadas = cache.get(clave)
+    if guardadas is not None:
+        return guardadas
+    try:
+        respuesta = requests.get(
+            URL_PHOTON,
+            params=[("q", texto), ("limit", limite * 2), ("bbox", CAJA_CHILE),
+                    ("layer", "house"), ("layer", "street")],
+            headers={"User-Agent": settings.NOMINATIM_USER_AGENT}, timeout=8)
+        respuesta.raise_for_status()
+        features = respuesta.json().get("features", [])
+    except (requests.RequestException, ValueError):
+        logger.exception("Falló la búsqueda de sugerencias para %s", texto)
+        return []
+    vistas, sugerencias = set(), []
+    for feature in features:
+        s = _sugerencia(feature)
+        if s and s["etiqueta"] not in vistas:
+            vistas.add(s["etiqueta"])
+            sugerencias.append(s)
+    sugerencias = sugerencias[:limite]
+    cache.set(clave, sugerencias, 24 * 60 * 60)
+    return sugerencias

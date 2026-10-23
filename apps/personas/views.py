@@ -20,8 +20,8 @@ def lista(request):
     personas = PersonaControlada.objects.prefetch_related("domicilios")
     q = request.GET.get("q", "").strip()
     if q:
-        rut = q.replace(".", "").upper()
-        personas = personas.filter(Q(rut__icontains=rut) | Q(nombres__icontains=q)
+        run = q.replace(".", "").upper()
+        personas = personas.filter(Q(run__icontains=run) | Q(nombres__icontains=q)
                                    | Q(apellidos__icontains=q))
     estado = request.GET.get("estado", "")
     if estado in PersonaControlada.Estado.values:
@@ -165,6 +165,13 @@ def lote_estado(request, pk):
     return JsonResponse({"estado": lote.estado, "total": lote.total_filas,
                          "aceptadas": lote.aceptadas, "rechazadas": lote.rechazadas,
                          "porcentaje": lote.porcentaje})
+
+
+@require_GET
+@roles.rol_requerido(roles.ADMIN_CASOS)
+def sugerencias(request):
+    """Sugerencias de dirección mientras se escribe (formulario de personas)."""
+    return JsonResponse({"sugerencias": geocodificacion.sugerir(request.GET.get("q", ""))})
 
 
 @require_GET

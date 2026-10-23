@@ -8,10 +8,8 @@
   const CSRF = app.querySelector('[name=csrfmiddlewaretoken]').value;
   const $ = (id) => document.getElementById(id);
 
-  const fotos = { frente: null, reverso: null };  // Blobs JPEG
-  let reversoEnviado = false;  // en un reintento no se vuelve a pedir el reverso
-  let ladoActual = 'frente';
-  let fotoPendiente = null;
+  let fotoCedula = null;     // Blob JPEG
+  let fotoPendiente = null;  // foto recién tomada, a la espera de «Usar esta foto»
   let captura = null;
   let flujoVideo = null;
   let modelosListos = null;
@@ -67,27 +65,23 @@
     error();
     try {
       await enviar('consentimiento/', { acepto: '1' });
-      mostrar('rut');
-      cargarModelos(); // se descargan mientras la persona escribe su RUT
+      mostrar('run');
+      cargarModelos(); // se descargan mientras la persona escribe su RUN
     } catch (e) { error(e.message); }
   });
 
-  // ---------- 2. RUT ----------
-  $('btn-rut').addEventListener('click', async () => {
+  // ---------- 2. RUN ----------
+  $('btn-run').addEventListener('click', async () => {
     error();
     try {
-      await enviar('rut/', { rut: $('rut').value });
-      abrirCedula('frente');
+      await enviar('run/', { run: $('run').value });
+      abrirCedula();
     } catch (e) { error(e.message); }
   });
 
-  // ---------- 3. cédula (frente y reverso) ----------
-  function abrirCedula(lado) {
-    ladoActual = lado;
+  // ---------- 3. cédula (frente, con captura en vivo) ----------
+  function abrirCedula() {
     fotoPendiente = null;
-    $('titulo-cedula').textContent = lado === 'frente' ? 'Frente de su cédula (lado de la foto)' : 'Reverso de su cédula';
-    $('contador-cedula').textContent = lado === 'frente' ? 'Paso 1 de 2' : 'Paso 2 de 2';
-    $('contador-cedula').classList.toggle('hidden', reversoEnviado);
     $('revision-cedula').classList.add('hidden');
     $('respaldo-cedula').classList.add('hidden');
     $('camara-cedula').classList.remove('hidden');
@@ -100,11 +94,11 @@
     if (captura) captura.detener();
     captura = new CapturaCedula({
       video: $('video-cedula'), marco: $('marco-cedula'), mensaje: $('mensaje-cedula'),
-      botonManual: $('btn-manual-cedula'), conRostro: ladoActual === 'frente',
+      botonManual: $('btn-manual-cedula'), conRostro: true,
       alCapturar: (blob, vista) => revisarCedula(blob, vista),
     });
     try {
-      if (ladoActual === 'frente') await cargarModelos().catch(() => {});
+      await cargarModelos().catch(() => {});
       await captura.iniciar();
     } catch (e) {
       // Sin cámara en vivo (permiso denegado o navegador antiguo): cámara normal del teléfono
@@ -131,15 +125,11 @@
     revisarCedula(await aJpeg(img, img.naturalWidth, img.naturalHeight, 1600), img.src);
   });
 
-  $('btn-repetir-cedula').addEventListener('click', () => abrirCedula(ladoActual));
+  $('btn-repetir-cedula').addEventListener('click', abrirCedula);
   $('btn-usar-cedula').addEventListener('click', () => {
-    fotos[ladoActual] = fotoPendiente;
-    if (ladoActual === 'frente' && !reversoEnviado && !fotos.reverso) {
-      abrirCedula('reverso');
-    } else {
-      mostrar('selfie');
-      iniciarSelfie();
-    }
+    fotoCedula = fotoPendiente;
+    mostrar('selfie');
+    iniciarSelfie();
   });
 
   // ---------- 4. selfie con prueba de vida ----------
@@ -226,16 +216,14 @@
     detenerCamara();
     mostrar('procesando');
     const datos = new FormData();
-    datos.append('cedula', fotos.frente, 'cedula_frente.jpg');
-    if (!reversoEnviado) datos.append('cedula_reverso', fotos.reverso, 'cedula_reverso.jpg');
+    datos.append('cedula', fotoCedula, 'cedula.jpg');
     datos.append('selfie', selfie, 'selfie.jpg');
     try {
       await enviar('fotos/', datos);
-      reversoEnviado = true;
       consultarEstado();
     } catch (e) {
       error(e.message);
-      abrirCedula('frente');
+      abrirCedula();
     }
   }
 
@@ -246,9 +234,9 @@
       const datos = await resp.json();
       if (datos.estado === 'LISTO') { mostrar('final'); return; }
       if (datos.estado === 'REINTENTAR' || datos.estado === 'EN_CURSO') {
-        error('No pudimos validar las fotos. Repita el frente de la cédula y la selfie, con buena luz.');
-        fotos.frente = null;
-        abrirCedula('frente');
+        error('No pudimos validar las fotos. Repita la foto de la cédula y la selfie, con buena luz.');
+        fotoCedula = null;
+        abrirCedula();
         return;
       }
     } catch (e) { /* fallo de red puntual: se reintenta */ }
@@ -257,7 +245,7 @@
 
   // ---------- inicio ----------
   const pasoInicial = app.dataset.paso;
-  if (pasoInicial === 'cedula') abrirCedula('frente');
+  if (pasoInicial === 'cedula') abrirCedula();
   else mostrar(pasoInicial);
   if (pasoInicial === 'procesando') consultarEstado();
   if (pasoInicial !== 'consentimiento') cargarModelos();

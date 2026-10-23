@@ -22,7 +22,7 @@ Proyecto de título · Ingeniería en Computación e Informática · Universidad
 ```
 svr/                  configuración (settings/base.py, local.py, piloto.py)
 apps/
-  core/               usuarios, roles, auditoría, registro de accesos, RUT, cifrado
+  core/               usuarios, roles, auditoría, registro de accesos, RUN, cifrado
   personas/           personas controladas, domicilio y geocerca
   biometria/          enrolamiento, imágenes cifradas y comparaciones faciales
   verificacion/       instancias de control, tokens e intentos de verificación

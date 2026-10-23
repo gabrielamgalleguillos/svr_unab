@@ -32,7 +32,14 @@
         {% for campo in form %}
         <div class="{% if campo.name == 'email' %}sm:col-span-2{% endif %}">
           <label class="etiqueta" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {% if campo.name == "telefono" %}
+          <div class="flex">
+            <span class="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-gray-300 bg-gray-50 text-gray-600 text-sm font-mono">+569</span>
+            {{ campo }}
+          </div>
+          {% else %}
           {{ campo }}
+          {% endif %}
           {% for error in campo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
         </div>
         {% endfor %}
@@ -43,9 +50,11 @@
     <div class="bg-white rounded-xl shadow-sm p-6 space-y-4">
       <h3 class="font-semibold text-gray-700"><i class="fas fa-house-flag mr-2 text-primario-600"></i>Domicilio y geocerca</h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="sm:col-span-2">
+        <div class="sm:col-span-2 relative">
           <label class="etiqueta" for="id_direccion_texto">Dirección</label>
           {{ form_domicilio.direccion_texto }}
+          <ul id="sugerencias" class="hidden absolute z-[1000] left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-64 overflow-y-auto text-sm"
+              data-url="{% url 'personas:sugerencias' %}" role="listbox"></ul>
           {% for error in form_domicilio.direccion_texto.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
         </div>
         <div>
@@ -56,6 +65,7 @@
         <div>
           <label class="etiqueta" for="id_region">Región</label>
           {{ form_domicilio.region }}
+          {% for error in form_domicilio.region.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
         </div>
       </div>
 
@@ -81,5 +91,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{% static 'js/run.js' %}"></script>
 <script src="{% static 'js/mapa_domicilio.js' %}"></script>
 {% endblock %}

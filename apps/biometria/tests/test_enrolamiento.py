@@ -53,15 +53,12 @@ def sin_cola():
 
 def flujo_hasta_fotos(client, enlace):
     assert client.post(enlace + "consentimiento/", {"acepto": "1"}).status_code == 200
-    assert client.post(enlace + "rut/", {"rut": "11.111.111-1"}).status_code == 200
+    assert client.post(enlace + "run/", {"run": "11.111.111-1"}).status_code == 200
 
 
-def subir(client, enlace, con_reverso=True):
-    datos = {"cedula": io.BytesIO(jpeg(tamano=(2000, 1260))),
-             "selfie": io.BytesIO(jpeg((90, 90, 90)))}
-    if con_reverso:
-        datos["cedula_reverso"] = io.BytesIO(jpeg((60, 60, 60), tamano=(2000, 1260)))
-    return client.post(enlace + "fotos/", datos)
+def subir(client, enlace):
+    return client.post(enlace + "fotos/", {"cedula": io.BytesIO(jpeg(tamano=(2000, 1260))),
+                                           "selfie": io.BytesIO(jpeg((90, 90, 90)))})
 
 
 # --- servicio --------------------------------------------------------------------------
@@ -119,22 +116,16 @@ def test_flujo_completo_aprobado(client, persona, enlace, sin_cola):
     persona.refresh_from_db()
     assert (e.estado, e.vigente, persona.estado) == ("APROBADO", True, "ACTIVA")
     assert e.duracion_segundos is not None
-    assert Consentimiento.objects.get().version_texto == "1.1"
+    assert Consentimiento.objects.get().version_texto == "1.0"
     c = Comparacion.objects.get()
     assert (c.coincide, c.distancia, c.modelo, c.detector) == (True, 0.2, "Facenet512", "mtcnn/yunet")
-    # las imágenes (frente, reverso y selfie) quedan cifradas en disco y no en la BD
+    # las imágenes quedan cifradas en disco y no en la BD
     assert sorted(ImagenCifrada.objects.values_list("tipo", flat=True)) == [
-        "CEDULA", "CEDULA_REVERSO", "SELFIE_ENROLAMIENTO"]
+        "CEDULA", "SELFIE_ENROLAMIENTO"]
     assert all(i.ruta_archivo.endswith(".enc") for i in ImagenCifrada.objects.all())
     # el enlace quedó usado; recargar la página en la misma sesión no es una alerta
     assert "Proceso completado" in client.get(enlace).content.decode()
     assert not EventoSeguridad.objects.filter(tipo="REUSO_TOKEN").exists()
-
-
-def test_el_reverso_es_obligatorio_la_primera_vez(client, persona, enlace):
-    flujo_hasta_fotos(client, enlace)
-    assert subir(client, enlace, con_reverso=False).status_code == 400
-    assert not ImagenCifrada.objects.exists()
 
 
 def test_cedula_se_guarda_con_mas_resolucion_que_la_selfie(client, persona, enlace, sin_cola):
@@ -142,10 +133,9 @@ def test_cedula_se_guarda_con_mas_resolucion_que_la_selfie(client, persona, enla
     with mock.patch.object(servicio, "comparar", return_value=resultado(True)):
         subir(client, enlace)
     from apps.core import cifrado
-    for tipo, lado in (("CEDULA", 1600), ("CEDULA_REVERSO", 1600)):
-        imagen = ImagenCifrada.objects.get(tipo=tipo)
-        tamano = Image.open(io.BytesIO(cifrado.leer_cifrado(imagen.ruta_archivo))).size
-        assert max(tamano) == lado
+    imagen = ImagenCifrada.objects.get(tipo="CEDULA")
+    tamano = Image.open(io.BytesIO(cifrado.leer_cifrado(imagen.ruta_archivo))).size
+    assert max(tamano) == 1600
 
 
 def test_un_reintento_y_luego_revision_manual(client, persona, enlace, sin_cola):
@@ -153,9 +143,7 @@ def test_un_reintento_y_luego_revision_manual(client, persona, enlace, sin_cola)
     with mock.patch.object(servicio, "comparar", return_value=resultado(False)):
         subir(client, enlace)
         assert client.get(enlace + "estado/").json() == {"estado": "REINTENTAR"}
-        # en el reintento no se vuelve a pedir el reverso
-        assert subir(client, enlace, con_reverso=False).status_code == 200
-    assert ImagenCifrada.objects.filter(tipo="CEDULA_REVERSO").count() == 1
+        subir(client, enlace)
     assert client.get(enlace + "estado/").json() == {"estado": "LISTO"}  # la persona no ve el motivo
     e = Enrolamiento.objects.get()
     persona.refresh_from_db()
@@ -178,21 +166,21 @@ def test_la_respuesta_nunca_incluye_el_puntaje(client, persona, enlace, sin_cola
     assert "distancia" not in cuerpo and "0.2" not in cuerpo
 
 
-def test_no_se_puede_saltar_el_rut(client, persona, enlace):
+def test_no_se_puede_saltar_el_run(client, persona, enlace):
     client.post(enlace + "consentimiento/", {"acepto": "1"})
     assert subir(client, enlace).status_code == 403
 
 
 def test_sin_consentimiento_no_avanza(client, persona, enlace):
     assert client.post(enlace + "consentimiento/", {}).status_code == 400
-    assert client.post(enlace + "rut/", {"rut": "11.111.111-1"}).status_code == 400
+    assert client.post(enlace + "run/", {"run": "11.111.111-1"}).status_code == 400
 
 
-def test_rut_bloqueado(client, persona, enlace):
+def test_run_bloqueado(client, persona, enlace):
     client.post(enlace + "consentimiento/", {"acepto": "1"})
     for _ in range(2):
-        assert "Le quedan" in client.post(enlace + "rut/", {"rut": "12.345.678-5"}).json()["error"]
-    assert client.post(enlace + "rut/", {"rut": "12.345.678-5"}).status_code == 403
+        assert "Le quedan" in client.post(enlace + "run/", {"run": "12.345.678-5"}).json()["error"]
+    assert client.post(enlace + "run/", {"run": "12.345.678-5"}).status_code == 403
     assert client.get(enlace).status_code == 410
 
 

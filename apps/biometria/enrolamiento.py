@@ -46,22 +46,13 @@ def iniciar(request, token) -> Enrolamiento:
                                        vigente=False)
 
 
-def falta_reverso(enrolamiento: Enrolamiento) -> bool:
-    return not enrolamiento.imagenes.filter(tipo=ImagenCifrada.Tipo.CEDULA_REVERSO).exists()
-
-
-def recibir_fotos(enrolamiento: Enrolamiento, cedula: bytes, selfie: bytes,
-                  reverso: bytes | None = None) -> None:
-    """Normaliza y cifra las imágenes y encola la comparación.
-    El reverso se pide una sola vez: en un reintento solo se repiten el frente y la selfie."""
+def recibir_fotos(enrolamiento: Enrolamiento, cedula: bytes, selfie: bytes) -> None:
+    """Normaliza y cifra las imágenes (frente de la cédula y selfie) y encola la comparación."""
     imagenes = [
         (ImagenCifrada.Tipo.CEDULA,
          servicio.preparar(cedula, settings.BIOMETRIA_MAX_LADO_CEDULA_PX)),
         (ImagenCifrada.Tipo.SELFIE_ENROLAMIENTO, servicio.preparar(selfie)),
     ]
-    if reverso is not None:
-        imagenes.append((ImagenCifrada.Tipo.CEDULA_REVERSO,
-                         servicio.preparar(reverso, settings.BIOMETRIA_MAX_LADO_CEDULA_PX)))
     with transaction.atomic():
         for tipo, datos in imagenes:
             archivo = cifrado.guardar_cifrado(datos, f"enrolamiento/{enrolamiento.persona_id}")

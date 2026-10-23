@@ -13,9 +13,9 @@ class DomicilioInline(admin.TabularInline):
 
 @admin.register(PersonaControlada)
 class PersonaControladaAdmin(admin.ModelAdmin):
-    list_display = ("rut", "nombres", "apellidos", "tipo_pena", "estado", "canal_preferido")
+    list_display = ("run", "nombres", "apellidos", "tipo_pena", "estado", "canal_preferido")
     list_filter = ("estado", "tipo_pena", "canal_preferido")
-    search_fields = ("rut", "nombres", "apellidos")
+    search_fields = ("run", "nombres", "apellidos")
     readonly_fields = ("creado_por", "actualizado_por", "creado_en", "actualizado_en")
     inlines = [DomicilioInline]
 

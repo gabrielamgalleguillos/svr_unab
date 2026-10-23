@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.lista, name="lista"),
     path("nueva/", views.crear, name="crear"),
     path("geocodificar/", views.geocodificar, name="geocodificar"),
+    path("sugerencias/", views.sugerencias, name="sugerencias"),
     path("importar/", views.importar, name="importar"),
     path("importar/plantilla.csv", views.plantilla, name="plantilla"),
     path("importar/<int:pk>/", views.lote, name="lote"),

@@ -57,7 +57,7 @@ def _error_json(estado):
 
 def _termino_en_esta_sesion(request, token) -> bool:
     return (token is not None and token.estado == token.Estado.USADO
-            and request.session.get(_clave_sesion(token), {}).get("rut_ok"))
+            and request.session.get(_clave_sesion(token), {}).get("run_ok"))
 
 
 def pagina(request, valor):
@@ -75,7 +75,7 @@ def pagina(request, valor):
         "valor": valor,
         "texto_consentimiento": reglas.texto_consentimiento(),
         "paso_inicial": ("consentimiento" if not enrolamiento
-                         else "rut" if not sesion.get("rut_ok")
+                         else "run" if not sesion.get("run_ok")
                          else "procesando" if enrolamiento.procesando else "cedula"),
     })
 
@@ -92,19 +92,19 @@ def aceptar_consentimiento(request, valor):
 
 
 @require_POST
-def validar_rut(request, valor):
+def validar_run(request, valor):
     token, error = _token_valido(request, valor)
     if error:
         return _error_json(error)
     if not Enrolamiento.objects.filter(instancia=token.instancia).exists():
         return JsonResponse({"error": "Primero debe aceptar el consentimiento."}, status=400)
-    correcto, restantes = tokens.verificar_rut(request, token, request.POST.get("rut", ""))
+    correcto, restantes = tokens.verificar_run(request, token, request.POST.get("run", ""))
     if not correcto:
         if restantes == 0:
             return _error_json(tokens.Estado.BLOQUEADO)
-        return JsonResponse({"error": f"El RUT no coincide. Le quedan {restantes} intento(s)."},
+        return JsonResponse({"error": f"El RUN no coincide. Le quedan {restantes} intento(s)."},
                             status=400)
-    request.session[_clave_sesion(token)] = {"rut_ok": True}
+    request.session[_clave_sesion(token)] = {"run_ok": True}
     return JsonResponse({"ok": True})
 
 
@@ -113,18 +113,16 @@ def subir_fotos(request, valor):
     token, error = _token_valido(request, valor)
     if error:
         return _error_json(error)
-    if not request.session.get(_clave_sesion(token), {}).get("rut_ok"):
-        return JsonResponse({"error": "Primero debe ingresar su RUT."}, status=403)
+    if not request.session.get(_clave_sesion(token), {}).get("run_ok"):
+        return JsonResponse({"error": "Primero debe ingresar su RUN."}, status=403)
     enrolamiento = get_object_or_404(Enrolamiento, instancia=token.instancia)
     if enrolamiento.procesando or enrolamiento.estado != Enrolamiento.Estado.EN_CURSO:
         return JsonResponse({"error": "Las fotos ya fueron recibidas."}, status=409)
     cedula, selfie = request.FILES.get("cedula"), request.FILES.get("selfie")
-    reverso = request.FILES.get("cedula_reverso")
-    if not cedula or not selfie or (reverso is None and reglas.falta_reverso(enrolamiento)):
+    if not cedula or not selfie:
         return JsonResponse({"error": "Faltan las fotos."}, status=400)
     try:
-        reglas.recibir_fotos(enrolamiento, cedula.read(), selfie.read(),
-                             reverso.read() if reverso else None)
+        reglas.recibir_fotos(enrolamiento, cedula.read(), selfie.read())
     except servicio.ImagenInvalida as e:
         return JsonResponse({"error": str(e)}, status=400)
     return JsonResponse({"estado": "PROCESANDO"})
@@ -134,7 +132,7 @@ def subir_fotos(request, valor):
 def estado(request, valor):
     # Sin validar: al terminar el token queda «usado» y la persona igual debe ver el cierre
     token = tokens.buscar(valor)
-    if token is None or not request.session.get(_clave_sesion(token), {}).get("rut_ok"):
+    if token is None or not request.session.get(_clave_sesion(token), {}).get("run_ok"):
         return _error_json(tokens.Estado.INEXISTENTE)
     enrolamiento = get_object_or_404(Enrolamiento, instancia=token.instancia)
     return JsonResponse({"estado": reglas.estado_publico(enrolamiento)})

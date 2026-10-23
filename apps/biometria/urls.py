@@ -9,7 +9,7 @@ urlpatterns = [
     path("enrolamiento/<str:valor>/", views.pagina, name="enrolamiento"),
     path("enrolamiento/<str:valor>/consentimiento/", views.aceptar_consentimiento,
          name="consentimiento"),
-    path("enrolamiento/<str:valor>/rut/", views.validar_rut, name="rut"),
+    path("enrolamiento/<str:valor>/run/", views.validar_run, name="run"),
     path("enrolamiento/<str:valor>/fotos/", views.subir_fotos, name="fotos"),
     path("enrolamiento/<str:valor>/estado/", views.estado, name="estado"),
     # Internas

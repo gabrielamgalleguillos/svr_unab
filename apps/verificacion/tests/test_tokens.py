@@ -45,21 +45,21 @@ def test_reutilizar_genera_alerta_de_seguridad(persona, peticion):
     assert EventoSeguridad.objects.get().tipo == "REUSO_TOKEN"
 
 
-def test_tres_rut_incorrectos_bloquean_15_minutos(persona, peticion):
+def test_tres_run_incorrectos_bloquean_15_minutos(persona, peticion):
     token, valor = tokens.emitir(persona, "ENROLAMIENTO", 24)
-    assert tokens.verificar_rut(peticion, token, "12.345.678-5") == (False, 2)
-    assert tokens.verificar_rut(peticion, token, "12.345.678-5") == (False, 1)
-    assert tokens.verificar_rut(peticion, token, "12.345.678-5") == (False, 0)
+    assert tokens.verificar_run(peticion, token, "12.345.678-5") == (False, 2)
+    assert tokens.verificar_run(peticion, token, "12.345.678-5") == (False, 1)
+    assert tokens.verificar_run(peticion, token, "12.345.678-5") == (False, 0)
     token.refresh_from_db()
     assert token.bloqueado_hasta > timezone.now() + timedelta(minutes=14)
     assert tokens.resolver(peticion, valor)[0] is tokens.Estado.BLOQUEADO
-    assert EventoSeguridad.objects.filter(tipo="RUT_BLOQUEO").count() == 1
+    assert EventoSeguridad.objects.filter(tipo="RUN_BLOQUEO").count() == 1
 
 
-def test_rut_correcto_con_o_sin_formato(persona, peticion):
+def test_run_correcto_con_o_sin_formato(persona, peticion):
     token, _ = tokens.emitir(persona, "ENROLAMIENTO", 24)
-    assert tokens.verificar_rut(peticion, token, "11.111.111-1")[0]
-    assert tokens.verificar_rut(peticion, token, "111111111")[0]
+    assert tokens.verificar_run(peticion, token, "11.111.111-1")[0]
+    assert tokens.verificar_run(peticion, token, "111111111")[0]
 
 
 def test_nuevo_enlace_anula_los_anteriores(persona):

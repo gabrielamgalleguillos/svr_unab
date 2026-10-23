@@ -43,18 +43,17 @@
       <button id="btn-consentimiento" class="boton-primario w-full py-3" disabled>Continuar</button>
     </section>
 
-    <!-- 2. RUT -->
-    <section class="paso" data-paso="rut">
-      <h2 class="font-bold text-gray-800 text-lg mb-1">Ingrese su RUT</h2>
+    <!-- 2. RUN -->
+    <section class="paso" data-paso="run">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Ingrese su RUN</h2>
       <p class="text-sm text-gray-500 mb-4">Para confirmar que este enlace es suyo.</p>
-      <input id="rut" class="campo text-lg mb-4" inputmode="text" autocomplete="off" placeholder="12.345.678-5">
-      <button id="btn-rut" class="boton-primario w-full py-3">Continuar</button>
+      <div class="mb-4"><input id="run" data-run class="campo text-lg" inputmode="text" autocomplete="off" placeholder="12.345.678-5"></div>
+      <button id="btn-run" class="boton-primario w-full py-3">Continuar</button>
     </section>
 
-    <!-- 3. Cédula: frente y reverso, con captura en vivo -->
+    <!-- 3. Cédula (frente), con captura en vivo -->
     <section class="paso" data-paso="cedula">
-      <p class="text-xs font-semibold text-primario-600 uppercase mb-1" id="contador-cedula">Paso 1 de 2</p>
-      <h2 class="font-bold text-gray-800 text-lg mb-1" id="titulo-cedula">Frente de su cédula</h2>
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Foto de su cédula (lado de la foto)</h2>
       <p class="text-sm text-gray-500 mb-3">Ponga la cédula sobre una mesa lisa, de preferencia de color oscuro, y encuádrela dentro del marco. La foto se toma sola.</p>
 
       <div id="camara-cedula">
@@ -119,6 +118,7 @@
 </div>
 
 <script src="{% static 'vendor/face-api/face-api.js' %}"></script>
+<script src="{% static 'js/run.js' %}"></script>
 <script src="{% static 'js/captura_cedula.js' %}"></script>
 <script src="{% static 'js/enrolamiento.js' %}"></script>
 </body>

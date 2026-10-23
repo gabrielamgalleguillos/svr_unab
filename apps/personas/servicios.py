@@ -82,7 +82,12 @@ def editar(persona: PersonaControlada, cambios_persona: list[str], datos_domicil
 
 
 def _domicilio_cambio(actual: Domicilio, datos: dict) -> bool:
-    if (actual.direccion_texto != datos["direccion_texto"] or actual.comuna != datos["comuna"]
+    def igual(guardado, nuevo):  # se guardan en mayúsculas: se compara sin distinguir
+        return (guardado or "").strip().upper() == (nuevo or "").strip().upper()
+
+    if (not igual(actual.direccion_texto, datos["direccion_texto"])
+            or not igual(actual.comuna, datos["comuna"])
+            or not igual(actual.region, datos.get("region"))
             or actual.radio_metros != datos["radio_metros"]):
         return True
     lat, lon = datos.get("latitud"), datos.get("longitud")

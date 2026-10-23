@@ -6,18 +6,18 @@ from django.core.exceptions import ValidationError
 from apps.personas.models import Domicilio, PersonaControlada
 
 
-def test_rut_se_guarda_normalizado(datos_persona):
+def test_run_se_guarda_normalizado(datos_persona):
     persona = PersonaControlada.objects.create(**datos_persona)
-    assert persona.rut == "11111111-1"
-    assert persona.rut_formateado == "11.111.111-1"
+    assert persona.run == "11111111-1"
+    assert persona.run_formateado == "11.111.111-1"
     assert persona.estado == PersonaControlada.Estado.PENDIENTE_ENROLAMIENTO
 
 
-def test_rut_invalido_no_pasa_validacion(datos_persona):
-    persona = PersonaControlada(**{**datos_persona, "rut": "12.345.678-9"})
+def test_run_invalido_no_pasa_validacion(datos_persona):
+    persona = PersonaControlada(**{**datos_persona, "run": "12.345.678-9"})
     with pytest.raises(ValidationError) as error:
         persona.full_clean()
-    assert "rut" in error.value.message_dict
+    assert "run" in error.value.message_dict
 
 
 def _domicilio(persona, usuario, radio):

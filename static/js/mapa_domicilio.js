@@ -1,5 +1,6 @@
-// Mapa del formulario de personas: ubica la dirección (Nominatim, vía el servidor),
-// permite corregir el punto arrastrando el marcador y dibuja la geocerca.
+// Mapa del formulario de personas: sugiere direcciones mientras se escribe (Photon) y al
+// elegir una completa comuna, región y ubicación; también puede ubicar la dirección con
+// Nominatim, permite corregir el punto arrastrando el marcador y dibuja la geocerca.
 (function () {
   const SANTIAGO = [-33.4489, -70.6693];
   const campo = (id) => document.getElementById(id);
@@ -76,6 +77,81 @@
       mensaje('No se pudo consultar el servicio de mapas. Marque el domicilio en el mapa.', 'text-red-700');
     }
   });
+
+  // ---------- sugerencias de dirección ----------
+  const entrada = campo('id_direccion_texto');
+  const lista = campo('sugerencias');
+  let espera = null;
+  let ultimaConsulta = '';
+  let opciones = [];
+  let marcada = -1;
+
+  function cerrarLista() {
+    lista.classList.add('hidden');
+    lista.innerHTML = '';
+    opciones = [];
+    marcada = -1;
+  }
+
+  function elegir(s) {
+    entrada.value = s.direccion;
+    campo('id_comuna').value = s.comuna;
+    campo('id_region').value = s.region;
+    fijar(s.lat, s.lon, 'PHOTON', s.precision);
+    mensaje(DESCRIPCION[s.precision], s.precision === 'ALTA' ? 'text-green-700' : 'text-amber-700');
+    cerrarLista();
+  }
+
+  function pintarLista() {
+    lista.innerHTML = '';
+    opciones.forEach((s, i) => {
+      const item = document.createElement('li');
+      item.className = 'px-4 py-2 cursor-pointer hover:bg-primario-50' + (i === marcada ? ' bg-primario-50' : '');
+      item.setAttribute('role', 'option');
+      item.textContent = s.etiqueta;
+      // mousedown (y no click) para elegir antes de que el campo pierda el foco
+      item.addEventListener('mousedown', (e) => { e.preventDefault(); elegir(s); });
+      lista.appendChild(item);
+    });
+    lista.classList.toggle('hidden', opciones.length === 0);
+  }
+
+  async function buscar(texto) {
+    ultimaConsulta = texto;
+    try {
+      const resp = await fetch(lista.dataset.url + '?' + new URLSearchParams({ q: texto }));
+      const datos = await resp.json();
+      if (texto !== ultimaConsulta) return; // llegó tarde: ya se escribió otra cosa
+      opciones = datos.sugerencias || [];
+      marcada = -1;
+      pintarLista();
+    } catch (e) {
+      cerrarLista();
+    }
+  }
+
+  entrada.addEventListener('input', () => {
+    clearTimeout(espera);
+    const texto = entrada.value.trim();
+    if (texto.length < 4) { cerrarLista(); return; }
+    espera = setTimeout(() => buscar(texto), 450); // espera a que se deje de escribir
+  });
+
+  entrada.addEventListener('keydown', (e) => {
+    if (!opciones.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      marcada = (marcada + (e.key === 'ArrowDown' ? 1 : -1) + opciones.length) % opciones.length;
+      pintarLista();
+    } else if (e.key === 'Enter' && marcada >= 0) {
+      e.preventDefault();
+      elegir(opciones[marcada]);
+    } else if (e.key === 'Escape') {
+      cerrarLista();
+    }
+  });
+
+  entrada.addEventListener('blur', () => setTimeout(cerrarLista, 150));
 
   mapa.on('click', (e) => {
     fijar(e.latlng.lat, e.latlng.lng, 'MANUAL', 'ALTA');

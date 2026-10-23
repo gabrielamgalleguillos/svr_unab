@@ -68,7 +68,7 @@ class Token(models.Model):
     expira_en = models.DateTimeField()
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
     usado_en = models.DateTimeField(null=True, blank=True)
-    intentos_rut = models.PositiveSmallIntegerField(default=0)
+    intentos_run = models.PositiveSmallIntegerField(default=0)
     bloqueado_hasta = models.DateTimeField(null=True, blank=True)
     reemplaza_a = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL)
     creado_en = models.DateTimeField(auto_now_add=True)
@@ -82,7 +82,7 @@ class IntentoVerificacion(models.Model):
     """Lo que hizo la persona al abrir el enlace. La distancia la calcula el servidor."""
 
     token = models.ForeignKey(Token, on_delete=models.PROTECT, related_name="intentos")
-    rut_ok = models.BooleanField(default=False)
+    run_ok = models.BooleanField(default=False)
     latitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     precision_metros = models.FloatField(null=True, blank=True)
@@ -103,7 +103,7 @@ class IntentoVerificacion(models.Model):
 class EventoSeguridad(models.Model):
     class Tipo(models.TextChoices):
         REUSO_TOKEN = "REUSO_TOKEN", "Reutilización de enlace"
-        RUT_BLOQUEO = "RUT_BLOQUEO", "Bloqueo por RUT incorrecto"
+        RUN_BLOQUEO = "RUN_BLOQUEO", "Bloqueo por RUN incorrecto"
         TOKEN_INEXISTENTE = "TOKEN_INEXISTENTE", "Enlace inexistente"
 
     token = models.ForeignKey(Token, null=True, blank=True, on_delete=models.SET_NULL)

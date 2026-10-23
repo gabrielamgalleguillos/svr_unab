@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.core.middleware import ip_cliente
-from apps.core.rut import limpiar_rut
+from apps.core.run import limpiar_run
 
 from .models import EventoSeguridad, InstanciaControl, Token
 
@@ -82,21 +82,21 @@ def resolver(request, valor: str) -> tuple[Estado, Token | None]:
     return Estado.VALIDO, token
 
 
-def verificar_rut(request, token: Token, rut_ingresado: str) -> tuple[bool, int]:
-    """Compara el RUT con el de la persona. Tras 3 fallos bloquea el enlace 15 minutos.
+def verificar_run(request, token: Token, run_ingresado: str) -> tuple[bool, int]:
+    """Compara el RUN con el de la persona. Tras 3 fallos bloquea el enlace 15 minutos.
     Devuelve (correcto, intentos_restantes)."""
-    if limpiar_rut(rut_ingresado) == limpiar_rut(token.instancia.persona.rut):
-        if token.intentos_rut:
-            token.intentos_rut = 0
-            token.save(update_fields=["intentos_rut"])
-        return True, settings.RUT_MAX_INTENTOS
-    token.intentos_rut += 1
-    restantes = settings.RUT_MAX_INTENTOS - token.intentos_rut
+    if limpiar_run(run_ingresado) == limpiar_run(token.instancia.persona.run):
+        if token.intentos_run:
+            token.intentos_run = 0
+            token.save(update_fields=["intentos_run"])
+        return True, settings.RUN_MAX_INTENTOS
+    token.intentos_run += 1
+    restantes = settings.RUN_MAX_INTENTOS - token.intentos_run
     if restantes <= 0:
-        token.bloqueado_hasta = timezone.now() + timedelta(minutes=settings.RUT_MINUTOS_BLOQUEO)
-        token.intentos_rut = 0
-        _evento(request, EventoSeguridad.Tipo.RUT_BLOQUEO, token)
-    token.save(update_fields=["intentos_rut", "bloqueado_hasta"])
+        token.bloqueado_hasta = timezone.now() + timedelta(minutes=settings.RUN_MINUTOS_BLOQUEO)
+        token.intentos_run = 0
+        _evento(request, EventoSeguridad.Tipo.RUN_BLOQUEO, token)
+    token.save(update_fields=["intentos_run", "bloqueado_hasta"])
     return False, max(restantes, 0)
 
 

@@ -39,7 +39,7 @@ def carabinero(grupos):
 def datos_persona(admin_casos):
     """Datos ficticios para crear una persona controlada."""
     return dict(
-        rut="11.111.111-1", nombres="Persona", apellidos="De Prueba",
+        run="11.111.111-1", nombres="Persona", apellidos="De Prueba",
         telefono="+56900000000", tipo_pena="RECLUSION_NOCTURNA",
         hora_inicio_control=datetime.time(22, 0), hora_fin_control=datetime.time(6, 0),
         fecha_inicio_pena=datetime.date(2026, 11, 1), fecha_fin_pena=datetime.date(2027, 11, 1),

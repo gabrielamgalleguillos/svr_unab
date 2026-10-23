@@ -131,8 +131,8 @@ GEOCERCA_RADIO_MAX = 100
 GEOCERCA_RADIO_DEFECTO = 100
 TOKEN_HORAS_EXPIRACION = 2
 TOLERANCIA_MINUTOS = 30
-RUT_MAX_INTENTOS = 3
-RUT_MINUTOS_BLOQUEO = 15
+RUN_MAX_INTENTOS = 3
+RUN_MINUTOS_BLOQUEO = 15
 BIOMETRIA_MAX_INTENTOS = 2
 
 # Verificación facial (DeepFace). Elegidos en S1-00 con 76 pares públicos e imágenes
@@ -152,7 +152,7 @@ BIOMETRIA_MAX_BYTES = 8 * 1024 * 1024  # por imagen subida
 
 # Enrolamiento: el enlace dura más que el de control diario (decisión aprobada en el Sprint 1)
 ENROLAMIENTO_HORAS_VALIDEZ = 24
-CONSENTIMIENTO_VERSION = "1.1"  # 1.1: se agrega el reverso de la cédula
+CONSENTIMIENTO_VERSION = "1.0"
 
 # Tareas programadas y reintentos (django-q2 con el ORM como broker)
 Q_CLUSTER = {

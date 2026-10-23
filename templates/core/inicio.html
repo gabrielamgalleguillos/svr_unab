@@ -32,7 +32,7 @@
       <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
         <tr>
           <th class="px-4 py-3 text-left">Nombre</th>
-          <th class="px-4 py-3 text-left">RUT</th>
+          <th class="px-4 py-3 text-left">RUN</th>
           <th class="px-4 py-3 text-left">Pena</th>
           <th class="px-4 py-3 text-center">Horario de control</th>
           <th class="px-4 py-3 text-center">Estado</th>
@@ -45,7 +45,7 @@
             <p class="font-medium">{{ p.nombre_completo }}</p>
             <p class="text-xs text-gray-400 truncate max-w-xs">{{ p.domicilio_vigente|default:"Sin domicilio registrado" }}</p>
           </td>
-          <td class="px-4 py-3 font-mono text-gray-600">{{ p.rut_formateado }}</td>
+          <td class="px-4 py-3 font-mono text-gray-600">{{ p.run_formateado }}</td>
           <td class="px-4 py-3 text-gray-600">{{ p.get_tipo_pena_display }}</td>
           <td class="px-4 py-3 text-center text-gray-600">{{ p.hora_inicio_control|time:"H:i" }} – {{ p.hora_fin_control|time:"H:i" }}</td>
           <td class="px-4 py-3 text-center">

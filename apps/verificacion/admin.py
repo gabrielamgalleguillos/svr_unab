@@ -12,14 +12,14 @@ class InstanciaControlAdmin(admin.ModelAdmin):
 
 @admin.register(Token)
 class TokenAdmin(admin.ModelAdmin):
-    list_display = ("id", "instancia", "estado", "expira_en", "intentos_rut", "usado_en")
+    list_display = ("id", "instancia", "estado", "expira_en", "intentos_run", "usado_en")
     list_filter = ("estado",)
     readonly_fields = ("token_hash",)
 
 
 @admin.register(IntentoVerificacion)
 class IntentoVerificacionAdmin(admin.ModelAdmin):
-    list_display = ("token", "rut_ok", "distancia_metros", "precision_metros",
+    list_display = ("token", "run_ok", "distancia_metros", "precision_metros",
                     "dentro_geocerca", "biometria_ok", "iniciado_en")
 
 

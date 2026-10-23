@@ -33,11 +33,11 @@
   <div class="px-6 py-4 border-b"><h3 class="font-semibold text-gray-700"><i class="fas fa-triangle-exclamation mr-2 text-red-500"></i>Filas rechazadas</h3></div>
   <table class="w-full text-sm">
     <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
-      <tr><th class="px-4 py-3 text-left">Fila</th><th class="px-4 py-3 text-left">RUT</th><th class="px-4 py-3 text-left">Motivo</th></tr>
+      <tr><th class="px-4 py-3 text-left">Fila</th><th class="px-4 py-3 text-left">RUN</th><th class="px-4 py-3 text-left">Motivo</th></tr>
     </thead>
     <tbody class="divide-y">
       {% for e in lote.errores %}
-      <tr><td class="px-4 py-3">{{ e.fila }}</td><td class="px-4 py-3 font-mono">{{ e.rut|default:"—" }}</td><td class="px-4 py-3 text-gray-600">{{ e.motivo }}</td></tr>
+      <tr><td class="px-4 py-3">{{ e.fila }}</td><td class="px-4 py-3 font-mono">{{ e.run|default:"—" }}</td><td class="px-4 py-3 text-gray-600">{{ e.motivo }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -11,8 +11,8 @@ ENCABEZADO = ";".join(importacion.COLUMNAS)
 FILA_OK = ("12.345.678-5;Ana;Ficticia;+56912345678;;Reclusión nocturna;22:00;06:00;"
            "01-11-2026;01-11-2027;WhatsApp;Av. Libertador 1058;Santiago;Metropolitana;80")
 FILA_OK_2 = ("11.111.112-K;Luis;Prueba;+56987654321;luis@svr.test;remision condicional;20:00;"
-             "23:00;2026-11-01;2027-11-01;sms;Compañía 1140;Santiago;;")
-FILA_RUT_MALO = ("12.345.678-9;Mal;Rut;+56912345678;;Reclusión nocturna;22:00;06:00;"
+             "23:00;2026-11-01;2027-11-01;sms;Compañía 1140;Santiago;Metropolitana;")
+FILA_RUN_MALO = ("12.345.678-9;Mal;Run;+56912345678;;Reclusión nocturna;22:00;06:00;"
                  "01-11-2026;01-11-2027;;Calle 1;Santiago;;")
 
 UBICACION = geocodificacion.Ubicacion(Decimal("-33.44"), Decimal("-70.65"), "ALTA", "x", {})
@@ -41,7 +41,7 @@ def test_lee_comas():
 
 @pytest.mark.parametrize("contenido,mensaje", [
     (b"", "vacío"),
-    (b"rut;nombres\n1;2", "Faltan columnas"),
+    (b"run;nombres\n1;2", "Faltan columnas"),
     (ENCABEZADO.encode(), "no tiene filas"),
     (b"x" * (importacion.MAX_BYTES + 1), "1 MB"),
 ], ids=["vacio", "sin_columnas", "sin_filas", "muy_grande"])
@@ -60,16 +60,16 @@ def test_conversion_de_valores():
 
 
 def test_validar_detecta_errores_y_duplicados(db):
-    filas = importacion.leer_csv(csv_bytes(FILA_OK, FILA_RUT_MALO, FILA_OK))
+    filas = importacion.leer_csv(csv_bytes(FILA_OK, FILA_RUN_MALO, FILA_OK))
     validas, errores = importacion.validar(filas)
     assert [v["fila"] for v in validas] == [2]
     assert {e["fila"] for e in errores} == {3, 4}
-    assert "RUT" in errores[0]["motivo"]
-    assert errores[1]["motivo"] == "RUT repetido dentro del archivo."
+    assert "RUN" in errores[0]["motivo"]
+    assert errores[1]["motivo"] == "RUN repetido dentro del archivo."
 
 
 def test_procesar_lote_da_de_alta_con_evidencia(admin_casos, nominatim):
-    lote = importacion.crear_lote("personas.csv", csv_bytes(FILA_OK, FILA_OK_2, FILA_RUT_MALO),
+    lote = importacion.crear_lote("personas.csv", csv_bytes(FILA_OK, FILA_OK_2, FILA_RUN_MALO),
                                   admin_casos)
     assert (lote.total_filas, lote.rechazadas, len(lote.filas_pendientes)) == (3, 1, 2)
     importacion.procesar_lote(lote.pk)
@@ -78,7 +78,7 @@ def test_procesar_lote_da_de_alta_con_evidencia(admin_casos, nominatim):
     assert (lote.aceptadas, lote.rechazadas, lote.porcentaje) == (2, 1, 100)
     assert lote.filas_pendientes == []  # no se guardan datos más de lo necesario
     assert nominatim.call_count == 2
-    persona = PersonaControlada.objects.get(rut="12345678-5")
+    persona = PersonaControlada.objects.get(run="12345678-5")
     assert persona.domicilio_vigente.radio_metros == 80
     movimiento = persona.movimientos.get()
     assert movimiento.tipo == MovimientoPersona.Tipo.ALTA_CSV
@@ -95,7 +95,7 @@ def test_direccion_no_encontrada_queda_rechazada(admin_casos):
     assert not PersonaControlada.objects.exists()
 
 
-def test_rut_registrado_mientras_esperaba_en_cola(admin_casos, nominatim):
+def test_run_registrado_mientras_esperaba_en_cola(admin_casos, nominatim):
     lote = importacion.crear_lote("a.csv", csv_bytes(FILA_OK), admin_casos)
     otro = importacion.crear_lote("b.csv", csv_bytes(FILA_OK), admin_casos)
     importacion.procesar_lote(lote.pk)

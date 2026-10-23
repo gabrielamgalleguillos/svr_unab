@@ -38,8 +38,7 @@ class ImagenCifrada(models.Model):
     """Imagen biométrica cifrada en disco. La BD solo guarda la ruta y el hash."""
 
     class Tipo(models.TextChoices):
-        CEDULA = "CEDULA", "Cédula (frente)"
-        CEDULA_REVERSO = "CEDULA_REVERSO", "Cédula (reverso)"
+        CEDULA = "CEDULA", "Foto de la cédula"
         SELFIE_ENROLAMIENTO = "SELFIE_ENROLAMIENTO", "Selfie de enrolamiento"
         SELFIE_VERIFICACION = "SELFIE_VERIFICACION", "Selfie de verificación"
 

@@ -13,7 +13,7 @@
   <form method="get" class="px-6 py-4 border-b bg-gray-50 grid grid-cols-1 md:grid-cols-4 gap-3">
     <div class="relative md:col-span-2">
       <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-      <input type="search" name="q" value="{{ q }}" placeholder="Buscar por RUT o nombre" class="campo pl-9">
+      <input type="search" name="q" value="{{ q }}" placeholder="Buscar por RUN o nombre" class="campo pl-9">
     </div>
     <select name="estado" class="campo" onchange="this.form.submit()">
       <option value="">Vigentes (todas menos bajas)</option>
@@ -30,7 +30,7 @@
       <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
         <tr>
           <th class="px-4 py-3 text-left">Nombre</th>
-          <th class="px-4 py-3 text-left">RUT</th>
+          <th class="px-4 py-3 text-left">RUN</th>
           <th class="px-4 py-3 text-left">Pena</th>
           <th class="px-4 py-3 text-center">Horario</th>
           <th class="px-4 py-3 text-center">Estado</th>
@@ -44,7 +44,7 @@
             <p class="font-medium">{{ p.nombre_completo }}</p>
             <p class="text-xs text-gray-400 truncate max-w-xs">{{ p.domicilio_vigente|default:"Sin domicilio" }}</p>
           </td>
-          <td class="px-4 py-3 font-mono text-gray-600">{{ p.rut_formateado }}</td>
+          <td class="px-4 py-3 font-mono text-gray-600">{{ p.run_formateado }}</td>
           <td class="px-4 py-3 text-gray-600">{{ p.get_tipo_pena_display }}</td>
           <td class="px-4 py-3 text-center text-gray-600">{{ p.hora_inicio_control|time:"H:i" }} – {{ p.hora_fin_control|time:"H:i" }}</td>
           <td class="px-4 py-3 text-center">{% include "personas/_estado.html" with persona=p %}</td>

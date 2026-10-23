@@ -3,31 +3,47 @@ import re
 from django import forms
 from django.conf import settings
 
-from apps.core.rut import normalizar_rut
+from apps.core.run import normalizar_run
 
 from .models import Domicilio, PersonaControlada
 
-TELEFONO_CHILE = re.compile(r"^\+569\d{8}$")
+PREFIJO_CELULAR = "+569"
+
+
+def normalizar_celular(valor: str) -> str | None:
+    """Acepta 12345678, 912345678, 56912345678 o +56912345678 y devuelve +56912345678."""
+    digitos = re.sub(r"\D", "", valor or "")
+    if digitos.startswith("569") and len(digitos) == 11:
+        digitos = digitos[3:]
+    elif digitos.startswith("9") and len(digitos) == 9:
+        digitos = digitos[1:]
+    return PREFIJO_CELULAR + digitos if len(digitos) == 8 else None
 
 
 class PersonaForm(forms.ModelForm):
-    # Acepta el RUT con puntos (12.345.678-5); se guarda normalizado (12345678-5)
-    rut = forms.CharField(label="RUT", max_length=12,
-                          widget=forms.TextInput(attrs={"placeholder": "12.345.678-5"}))
+    # Acepta el RUN con puntos (12.345.678-5); se guarda normalizado (12345678-5)
+    run = forms.CharField(label="RUN", max_length=12, widget=forms.TextInput(
+        attrs={"placeholder": "12.345.678-5", "data-run": "", "inputmode": "text"}))
+    # El prefijo +569 es fijo en pantalla: se escriben solo los 8 dígitos
+    telefono = forms.CharField(label="Teléfono celular", max_length=16, widget=forms.TextInput(
+        attrs={"placeholder": "12345678", "inputmode": "numeric", "maxlength": "8",
+               "class": "campo rounded-l-none"}))
 
     class Meta:
         model = PersonaControlada
-        fields = ["rut", "nombres", "apellidos", "telefono", "email", "tipo_pena",
+        fields = ["run", "nombres", "apellidos", "telefono", "email", "tipo_pena",
                   "hora_inicio_control", "hora_fin_control", "canal_preferido",
                   "fecha_inicio_pena", "fecha_fin_pena"]
         labels = {
+            "email": "Correo electrónico (opcional)",
             "tipo_pena": "Tipo de pena",
             "canal_preferido": "Canal de aviso preferido",
             "fecha_inicio_pena": "Inicio de la pena",
             "fecha_fin_pena": "Término de la pena",
         }
         widgets = {
-            "telefono": forms.TextInput(attrs={"placeholder": "+56912345678"}),
+            "nombres": forms.TextInput(attrs={"class": "campo uppercase"}),
+            "apellidos": forms.TextInput(attrs={"class": "campo uppercase"}),
             "hora_inicio_control": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
             "hora_fin_control": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
             "fecha_inicio_pena": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
@@ -36,25 +52,27 @@ class PersonaForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for campo in self.fields.values():
+        for nombre, campo in self.fields.items():
             campo.widget.attrs.setdefault("class", "campo")
-        if self.instance.pk:  # el RUT identifica a la persona: no se edita
-            self.fields["rut"].disabled = True
+            campo.required = nombre != "email"  # todos obligatorios, salvo el correo
+        if self.instance.pk:  # el RUN identifica a la persona: no se edita
+            self.fields["run"].disabled = True
+            self.initial["telefono"] = (self.instance.telefono or "").removeprefix(PREFIJO_CELULAR)
 
-    def clean_rut(self):
+    def clean_run(self):
         try:
-            rut = normalizar_rut(self.cleaned_data["rut"])
+            run = normalizar_run(self.cleaned_data["run"])
         except ValueError:
-            raise forms.ValidationError("El RUT no es válido (revise el dígito verificador).")
-        repetido = PersonaControlada.objects.filter(rut=rut).exclude(pk=self.instance.pk)
+            raise forms.ValidationError("El RUN no es válido (revise el dígito verificador).")
+        repetido = PersonaControlada.objects.filter(run=run).exclude(pk=self.instance.pk)
         if repetido.exists():
-            raise forms.ValidationError("Ya existe una persona registrada con este RUT.")
-        return rut
+            raise forms.ValidationError("Ya existe una persona registrada con este RUN.")
+        return run
 
     def clean_telefono(self):
-        telefono = re.sub(r"[\s\-]", "", self.cleaned_data["telefono"])
-        if not TELEFONO_CHILE.match(telefono):
-            raise forms.ValidationError("Ingrese un celular chileno con formato +569XXXXXXXX.")
+        telefono = normalizar_celular(self.cleaned_data["telefono"])
+        if telefono is None:
+            raise forms.ValidationError("Ingrese los 8 dígitos del celular (después de +569).")
         return telefono
 
     def clean(self):
@@ -68,15 +86,18 @@ class PersonaForm(forms.ModelForm):
 
 
 class DomicilioForm(forms.Form):
-    direccion_texto = forms.CharField(label="Dirección", max_length=255,
-                                      widget=forms.TextInput(attrs={"placeholder": "Av. Ejemplo 1234, depto 56"}))
-    comuna = forms.CharField(max_length=60)
-    region = forms.CharField(label="Región", max_length=60, required=False)
+    direccion_texto = forms.CharField(
+        label="Dirección", max_length=255,
+        widget=forms.TextInput(attrs={"placeholder": "Escriba calle y número para ver sugerencias",
+                                      "autocomplete": "off", "class": "campo uppercase"}))
+    comuna = forms.CharField(max_length=60, widget=forms.TextInput(attrs={"class": "campo uppercase"}))
+    region = forms.CharField(label="Región", max_length=60,
+                             widget=forms.TextInput(attrs={"class": "campo uppercase"}))
     radio_metros = forms.IntegerField(
         label="Radio de la geocerca (m)", initial=settings.GEOCERCA_RADIO_DEFECTO,
         min_value=settings.GEOCERCA_RADIO_MIN, max_value=settings.GEOCERCA_RADIO_MAX,
         widget=forms.NumberInput(attrs={"step": 5}))
-    # Los completa el mapa (static/js/mapa_domicilio.js)
+    # Los completa el mapa o la sugerencia elegida (static/js/mapa_domicilio.js)
     latitud = forms.DecimalField(max_digits=9, decimal_places=6, required=False,
                                  widget=forms.HiddenInput)
     longitud = forms.DecimalField(max_digits=9, decimal_places=6, required=False,

@@ -2,7 +2,7 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from apps.core.rut import formatear_rut, normalizar_rut, validador_rut
+from apps.core.run import formatear_run, normalizar_run, validador_run
 
 
 class PersonaControlada(models.Model):
@@ -23,7 +23,7 @@ class PersonaControlada(models.Model):
         REVISION_MANUAL = "REVISION_MANUAL", "En revisión manual"
         BAJA = "BAJA", "Dada de baja"
 
-    rut = models.CharField("RUT", max_length=10, unique=True, validators=[validador_rut])
+    run = models.CharField("RUN", max_length=10, unique=True, validators=[validador_run])
     nombres = models.CharField(max_length=100)
     apellidos = models.CharField(max_length=100)
     telefono = models.CharField("teléfono", max_length=15, help_text="Formato +569XXXXXXXX")
@@ -49,10 +49,14 @@ class PersonaControlada(models.Model):
         ordering = ["apellidos", "nombres"]
 
     def __str__(self):
-        return f"{self.nombre_completo} ({self.rut_formateado})"
+        return f"{self.nombre_completo} ({self.run_formateado})"
 
     def save(self, *args, **kwargs):
-        self.rut = normalizar_rut(self.rut)
+        self.run = normalizar_run(self.run)
+        # Los registros se guardan en mayúsculas; el correo, en minúsculas
+        self.nombres = self.nombres.strip().upper()
+        self.apellidos = self.apellidos.strip().upper()
+        self.email = (self.email or "").strip().lower()
         super().save(*args, **kwargs)
 
     @property
@@ -60,8 +64,8 @@ class PersonaControlada(models.Model):
         return f"{self.nombres} {self.apellidos}"
 
     @property
-    def rut_formateado(self):
-        return formatear_rut(self.rut)
+    def run_formateado(self):
+        return formatear_run(self.run)
 
     @property
     def domicilio_vigente(self):
@@ -73,6 +77,7 @@ class Domicilio(models.Model):
 
     class Fuente(models.TextChoices):
         NOMINATIM = "NOMINATIM", "Nominatim (OpenStreetMap)"
+        PHOTON = "PHOTON", "Sugerencia de dirección (OpenStreetMap)"
         MANUAL = "MANUAL", "Ajuste manual en el mapa"
 
     class Precision(models.TextChoices):
@@ -106,6 +111,12 @@ class Domicilio(models.Model):
 
     def __str__(self):
         return f"{self.direccion_texto}, {self.comuna}"
+
+    def save(self, *args, **kwargs):
+        self.direccion_texto = self.direccion_texto.strip().upper()
+        self.comuna = self.comuna.strip().upper()
+        self.region = (self.region or "").strip().upper()
+        super().save(*args, **kwargs)
 
 
 class LoteImportacion(models.Model):
