@@ -91,34 +91,25 @@ mailpit.exe --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025
 
 Los correos enviados por el sistema se ven en <http://localhost:8025>.
 
-### Probar en el celular (HTTPS local con mkcert)
+### Probar en el celular (túnel HTTPS con cloudflared)
 
-Los navegadores solo permiten usar la cámara y el GPS en sitios HTTPS (o en `localhost`). Para abrir el sitio desde un celular en la misma red Wi-Fi:
+Los navegadores solo permiten usar la cámara y el GPS en sitios HTTPS (o en `localhost`). Para abrir el sitio desde un celular, en cualquier red (incluso con datos móviles), se usa un túnel gratuito de Cloudflare, sin cuenta y sin instalar nada en el teléfono:
 
-1. Instalar mkcert y generar el certificado para `localhost` y la IP del PC (ver la IP con `ipconfig`):
-
-   ```powershell
-   winget install --id FiloSottile.mkcert --exact
-   mkdir certificados
-   mkcert -cert-file certificados\svr-local.pem -key-file certificados\svr-local-key.pem localhost 127.0.0.1 IP_DEL_PC
-   copy "$(mkcert -CAROOT)\rootCA.pem" certificados\mkcert-rootCA.crt
-   ```
-
-2. Agregar la IP en `ALLOWED_HOSTS` del `.env` y levantar el servidor HTTPS en el puerto 8443:
+1. Instalar cloudflared (una sola vez):
 
    ```powershell
-   .venv\Scripts\python.exe manage.py runserver_plus 0.0.0.0:8443 --cert-file certificados/svr-local.pem --key-file certificados/svr-local-key.pem
+   winget install --id Cloudflare.cloudflared
    ```
 
-3. Instalar `certificados\mkcert-rootCA.crt` en el celular:
-   - **iPhone:** enviarlo por correo y abrirlo en Mail → *Ajustes → General → VPN y gestión de dispositivos* → instalar el perfil → *Ajustes → General → Información → Ajustes de confianza de certificados* → activar **mkcert**.
-   - **Android:** *Ajustes → Seguridad → Cifrado y credenciales → Instalar un certificado → Certificado de CA*.
+2. Iniciar el túnel desde la raíz del proyecto:
 
-4. Abrir `https://IP_DEL_PC:8443` en el celular.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\tunel.ps1
+   ```
 
-`rootCA-key.pem` (en la carpeta de `mkcert -CAROOT`) nunca se comparte. La carpeta `certificados/` está excluida del repositorio. Al terminar el proyecto, borrar el perfil del celular.
+3. Abrir en el celular la dirección `https://….trycloudflare.com` que aparece en la salida.
 
-En el piloto no se usa mkcert: el sitio se expone con `cloudflared`, que entrega un certificado válido para cualquier celular sin instalar nada.
+`Ctrl+C` cierra el túnel y el servidor. La dirección cambia cada vez que se inicia. Mientras el túnel está abierto el sitio es accesible desde internet: en modo túnel se desactiva `DEBUG` y las cookies viajan solo por HTTPS, pero conviene cerrarlo al terminar cada prueba.
 
 ### Problema conocido de XAMPP
 
