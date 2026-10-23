@@ -5,6 +5,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.biometria.models import Comparacion
 from apps.core import roles
 
 from . import geocodificacion, importacion, servicios
@@ -91,11 +92,19 @@ def detalle(request, pk):
     if domicilio:
         mapa = {"lat": float(domicilio.latitud), "lon": float(domicilio.longitud),
                 "radio": domicilio.radio_metros}
-    return render(request, "personas/detalle.html", {
+    contexto = {
         "persona": persona, "domicilio": domicilio, "mapa": mapa,
         "movimientos": persona.movimientos.select_related("usuario")[:20],
         "form_baja": BajaForm(),
-    })
+    }
+    if roles.tiene_rol(request.user, roles.ADMIN_CASOS):
+        enrolamiento = persona.enrolamientos.order_by("-iniciado_en").first()
+        contexto["enrolamiento"] = enrolamiento
+        if enrolamiento:
+            contexto["imagenes"] = enrolamiento.imagenes.filter(eliminada_en__isnull=True)
+            contexto["comparaciones"] = Comparacion.objects.filter(
+                imagen_sonda__enrolamiento=enrolamiento).order_by("creado_en")
+    return render(request, "personas/detalle.html", contexto)
 
 
 @require_POST

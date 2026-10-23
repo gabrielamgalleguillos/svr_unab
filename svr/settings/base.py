@@ -144,6 +144,11 @@ BIOMETRIA_DETECTOR = "yunet"
 BIOMETRIA_METRICA = "cosine"
 BIOMETRIA_UMBRAL = env.float("BIOMETRIA_UMBRAL", default=0.40)
 BIOMETRIA_MAX_LADO_PX = 1024
+BIOMETRIA_MAX_BYTES = 8 * 1024 * 1024  # por imagen subida
+
+# Enrolamiento: el enlace dura más que el de control diario (decisión aprobada en el Sprint 1)
+ENROLAMIENTO_HORAS_VALIDEZ = 24
+CONSENTIMIENTO_VERSION = "1.0"
 
 # Tareas programadas y reintentos (django-q2 con el ORM como broker)
 Q_CLUSTER = {

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Enlace de enrolamiento{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm p-6 max-w-xl mx-auto space-y-5 text-center">
+  <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-link mr-2 text-primario-600"></i>Enlace de enrolamiento</h2>
+  <p class="text-sm text-gray-600">Para <b>{{ persona.nombre_completo }}</b> · válido por {{ horas }} horas y para un solo enrolamiento.</p>
+
+  <div class="inline-block p-3 border rounded-xl bg-white">{{ qr|safe }}</div>
+
+  <div class="flex gap-2">
+    <input id="enlace" class="campo font-mono text-xs" value="{{ url }}" readonly>
+    <button type="button" id="btn-copiar" class="boton-primario whitespace-nowrap"><i class="fas fa-copy mr-1"></i> Copiar</button>
+  </div>
+
+  {% if es_local %}
+  <p class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-left">
+    <i class="fas fa-triangle-exclamation mr-1"></i> Este enlace apunta a <b>localhost</b> y no abrirá en un celular. Para probar desde un teléfono, genere el enlace entrando al sistema por la dirección del túnel (<span class="font-mono">scripts\tunel.ps1</span>).
+  </p>
+  {% endif %}
+
+  <p class="text-xs text-gray-500 text-left">
+    <i class="fas fa-circle-info mr-1"></i> Por seguridad el enlace se muestra solo esta vez: el sistema guarda únicamente su huella (hash). Si se pierde, genere uno nuevo; el anterior deja de funcionar. En el Sprint 2 el envío se hará por WhatsApp, SMS o correo.
+  </p>
+
+  <a href="{% url 'personas:detalle' persona.pk %}" class="boton-secundario inline-block">Volver a la ficha</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('btn-copiar').addEventListener('click', async function () {
+  const campo = document.getElementById('enlace');
+  try { await navigator.clipboard.writeText(campo.value); } catch (e) { campo.select(); document.execCommand('copy'); }
+  this.innerHTML = '<i class="fas fa-check mr-1"></i> Copiado';
+});
+</script>
+{% endblock %}

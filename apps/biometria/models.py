@@ -13,7 +13,12 @@ class Enrolamiento(models.Model):
 
     persona = models.ForeignKey("personas.PersonaControlada", on_delete=models.PROTECT,
                                 related_name="enrolamientos")
+    instancia = models.ForeignKey("verificacion.InstanciaControl", null=True, blank=True,
+                                  on_delete=models.PROTECT, related_name="enrolamientos")
     estado = models.CharField(max_length=16, choices=Estado.choices, default=Estado.EN_CURSO)
+    intentos = models.PositiveSmallIntegerField(default=0)  # comparaciones fallidas
+    procesando = models.BooleanField(default=False)          # comparación encolada
+    motivo_revision = models.CharField(max_length=300, blank=True)
     iniciado_en = models.DateTimeField(auto_now_add=True)
     finalizado_en = models.DateTimeField(null=True, blank=True)
     duracion_segundos = models.PositiveIntegerField(null=True, blank=True)  # métrica OE1

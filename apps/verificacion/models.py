@@ -24,6 +24,7 @@ class InstanciaControl(models.Model):
         ALEATORIA = "ALEATORIA", "Aleatoria"
         MANUAL = "MANUAL", "Manual"
         REENVIO = "REENVIO", "Reenvío"
+        ENROLAMIENTO = "ENROLAMIENTO", "Enrolamiento"
 
     class Estado(models.TextChoices):
         PENDIENTE = "PENDIENTE", "Pendiente"
@@ -33,7 +34,7 @@ class InstanciaControl(models.Model):
 
     persona = models.ForeignKey("personas.PersonaControlada", on_delete=models.PROTECT,
                                 related_name="instancias")
-    tipo = models.CharField(max_length=10, choices=Tipo.choices)
+    tipo = models.CharField(max_length=12, choices=Tipo.choices)
     ventana_inicio = models.DateTimeField()
     ventana_fin = models.DateTimeField(help_text="Incluye la tolerancia de 30 minutos")
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)

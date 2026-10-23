@@ -1,0 +1,105 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Enrolamiento – SVR</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="{% static 'js/tailwind.config.js' %}"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{% static 'css/svr.css' %}">
+<style>
+  .paso { display: none; }
+  .paso.activo { display: block; }
+  #video { transform: scaleX(-1); } /* efecto espejo, más natural para la selfie */
+</style>
+</head>
+<body class="bg-gradient-to-br from-primario-900 to-slate-800 min-h-screen p-4">
+
+<div class="max-w-md mx-auto pt-4 pb-10">
+  <div class="text-center mb-6">
+    <div class="inline-flex items-center justify-center w-14 h-14 bg-primario-500 rounded-2xl shadow-lg mb-3">
+      <i class="fas fa-shield-halved text-white text-xl"></i>
+    </div>
+    <h1 class="text-xl font-bold text-white">Enrolamiento</h1>
+    <p class="text-primario-300 text-sm">Sistema de Verificación Remota</p>
+  </div>
+
+  <div id="app" class="bg-white rounded-2xl shadow-2xl p-6"
+       data-base="{% url 'biometria:enrolamiento' valor %}"
+       data-modelos="{% static 'vendor/face-api/model' %}"
+       data-paso="{{ paso_inicial }}">
+    {% csrf_token %}
+
+    <p id="error" class="hidden bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3 mb-4"></p>
+
+    <!-- 1. Consentimiento -->
+    <section class="paso" data-paso="consentimiento">
+      <div class="max-h-72 overflow-y-auto border rounded-xl p-4 mb-4">{{ texto_consentimiento|safe }}</div>
+      <label class="flex items-start gap-2 text-sm text-gray-700 mb-4">
+        <input type="checkbox" id="acepto" class="mt-1 accent-primario-600">
+        <span>Leí la información y acepto el tratamiento de mis datos biométricos.</span>
+      </label>
+      <button id="btn-consentimiento" class="boton-primario w-full py-3" disabled>Continuar</button>
+    </section>
+
+    <!-- 2. RUT -->
+    <section class="paso" data-paso="rut">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Ingrese su RUT</h2>
+      <p class="text-sm text-gray-500 mb-4">Para confirmar que este enlace es suyo.</p>
+      <input id="rut" class="campo text-lg mb-4" inputmode="text" autocomplete="off" placeholder="12.345.678-5">
+      <button id="btn-rut" class="boton-primario w-full py-3">Continuar</button>
+    </section>
+
+    <!-- 3. Cédula -->
+    <section class="paso" data-paso="cedula">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Foto de su cédula</h2>
+      <p class="text-sm text-gray-500 mb-4">Saque una foto del <b>frente</b> de su cédula, sobre una superficie plana, con buena luz y sin reflejos.</p>
+      <img id="vista-cedula" class="hidden w-full rounded-xl border mb-3" alt="Vista previa de la cédula">
+      <p id="estado-cedula" class="text-sm text-gray-500 mb-3"></p>
+      <label class="boton-secundario w-full py-3 flex items-center justify-center cursor-pointer mb-3">
+        <i class="fas fa-camera mr-2"></i><span id="texto-btn-cedula">Tomar foto</span>
+        <input type="file" id="archivo-cedula" accept="image/*" capture="environment" class="hidden">
+      </label>
+      <button id="btn-cedula" class="boton-primario w-full py-3" disabled>Continuar</button>
+    </section>
+
+    <!-- 4. Selfie con prueba de vida -->
+    <section class="paso" data-paso="selfie">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Foto de su rostro</h2>
+      <p class="text-sm text-gray-500 mb-3">Ubíquese en un lugar con buena luz, sin lentes de sol ni gorro.</p>
+      <div class="relative rounded-2xl overflow-hidden bg-black aspect-[3/4] mb-3">
+        <video id="video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div id="marco" class="w-3/4 h-3/5 border-4 border-white/70 rounded-[50%]"></div>
+        </div>
+      </div>
+      <p id="instruccion" class="text-center font-semibold text-primario-700 min-h-[1.5rem] mb-2">Preparando la cámara…</p>
+      <div class="flex justify-center gap-2 mb-3 text-xs">
+        <span data-reto="centrar" class="insignia bg-gray-100 text-gray-500">Rostro centrado</span>
+        <span data-reto="parpadeo" class="insignia bg-gray-100 text-gray-500">Parpadeo</span>
+        <span data-reto="giro" class="insignia bg-gray-100 text-gray-500">Giro</span>
+      </div>
+      <button id="btn-manual" class="hidden boton-secundario w-full py-3"><i class="fas fa-camera mr-2"></i>Tomar la foto</button>
+    </section>
+
+    <!-- 5. Procesando -->
+    <section class="paso text-center py-6" data-paso="procesando">
+      <i class="fas fa-circle-notch fa-spin text-primario-600 text-4xl mb-4"></i>
+      <p class="font-semibold text-gray-700">Procesando…</p>
+      <p class="text-sm text-gray-500">Puede tardar algunos segundos. No cierre esta página.</p>
+    </section>
+
+    <!-- 6. Fin -->
+    <section class="paso text-center py-6" data-paso="final">
+      <i class="fas fa-circle-check text-primario-600 text-5xl mb-4"></i>
+      <p class="font-semibold text-gray-800 text-lg">Enrolamiento recibido</p>
+      <p class="text-sm text-gray-500 mt-1">Gracias. Ya puede cerrar esta página.</p>
+    </section>
+  </div>
+</div>
+
+<script src="{% static 'vendor/face-api/face-api.js' %}"></script>
+<script src="{% static 'js/enrolamiento.js' %}"></script>
+</body>
+</html>

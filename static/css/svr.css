@@ -49,6 +49,11 @@
   transition: background-color 0.15s;
 }
 .boton-primario:hover { background: var(--primario-800); }
+.boton-primario:disabled, .boton-primario:disabled:hover {
+  background: var(--primario-700);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .boton-secundario {
   background: #fff;
   color: #374151;
