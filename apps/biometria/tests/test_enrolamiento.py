@@ -23,7 +23,8 @@ def jpeg(color=(200, 150, 120), tamano=(400, 500), formato="JPEG"):
 def resultado(coincide, real=True, error=""):
     return servicio.Resultado(coincide=coincide, distancia=0.2 if coincide else 0.7, umbral=0.4,
                               antispoofing_real=real, antispoofing_puntaje=0.9,
-                              duracion_ms=600, version_deepface="0.0.103", error=error)
+                              duracion_ms=600, version_deepface="0.0.103", error=error,
+                              detector_cedula="mtcnn")
 
 
 @pytest.fixture(autouse=True)
@@ -55,9 +56,12 @@ def flujo_hasta_fotos(client, enlace):
     assert client.post(enlace + "rut/", {"rut": "11.111.111-1"}).status_code == 200
 
 
-def subir(client, enlace):
-    return client.post(enlace + "fotos/", {"cedula": io.BytesIO(jpeg()),
-                                           "selfie": io.BytesIO(jpeg((90, 90, 90)))})
+def subir(client, enlace, con_reverso=True):
+    datos = {"cedula": io.BytesIO(jpeg(tamano=(2000, 1260))),
+             "selfie": io.BytesIO(jpeg((90, 90, 90)))}
+    if con_reverso:
+        datos["cedula_reverso"] = io.BytesIO(jpeg((60, 60, 60), tamano=(2000, 1260)))
+    return client.post(enlace + "fotos/", datos)
 
 
 # --- servicio --------------------------------------------------------------------------
@@ -80,6 +84,28 @@ def test_preparar_rechaza(datos, mensaje):
         servicio.preparar(datos)
 
 
+def test_comparar_usa_mtcnn_si_yunet_no_ve_el_rostro_de_la_cedula():
+    """Caso real del Sprint 1: yunet no encontraba el rostro pequeño de la cédula."""
+    from deepface import DeepFace
+
+    cedula, selfie = jpeg(tamano=(800, 500)), jpeg(tamano=(400, 600))
+    vector = [1.0] + [0.0] * 511
+
+    def represent(img, model_name, detector_backend):
+        es_cedula = img.shape[1] == 800
+        if es_cedula and detector_backend == "yunet":
+            raise ValueError("Face could not be detected")
+        return [{"embedding": vector, "facial_area": {"w": 50, "h": 60}}]
+
+    cara = [{"is_real": True, "antispoof_score": 0.99, "facial_area": {"w": 200, "h": 240}}]
+    with mock.patch.object(DeepFace, "extract_faces", return_value=cara), \
+            mock.patch.object(DeepFace, "represent", side_effect=represent) as rep:
+        r = servicio.comparar(cedula, selfie)
+    assert r.coincide and r.distancia == pytest.approx(0.0)
+    assert r.detector_cedula == "mtcnn"
+    assert [c.kwargs["detector_backend"] for c in rep.call_args_list] == ["yunet", "mtcnn"]
+
+
 # --- flujo público ---------------------------------------------------------------------
 
 def test_flujo_completo_aprobado(client, persona, enlace, sin_cola):
@@ -93,15 +119,33 @@ def test_flujo_completo_aprobado(client, persona, enlace, sin_cola):
     persona.refresh_from_db()
     assert (e.estado, e.vigente, persona.estado) == ("APROBADO", True, "ACTIVA")
     assert e.duracion_segundos is not None
-    assert Consentimiento.objects.get().version_texto == "1.0"
+    assert Consentimiento.objects.get().version_texto == "1.1"
     c = Comparacion.objects.get()
-    assert (c.coincide, c.distancia, c.modelo, c.detector) == (True, 0.2, "Facenet512", "yunet")
-    # las imágenes quedan cifradas en disco y no en la BD
-    assert ImagenCifrada.objects.count() == 2
+    assert (c.coincide, c.distancia, c.modelo, c.detector) == (True, 0.2, "Facenet512", "mtcnn/yunet")
+    # las imágenes (frente, reverso y selfie) quedan cifradas en disco y no en la BD
+    assert sorted(ImagenCifrada.objects.values_list("tipo", flat=True)) == [
+        "CEDULA", "CEDULA_REVERSO", "SELFIE_ENROLAMIENTO"]
     assert all(i.ruta_archivo.endswith(".enc") for i in ImagenCifrada.objects.all())
     # el enlace quedó usado; recargar la página en la misma sesión no es una alerta
     assert "Proceso completado" in client.get(enlace).content.decode()
     assert not EventoSeguridad.objects.filter(tipo="REUSO_TOKEN").exists()
+
+
+def test_el_reverso_es_obligatorio_la_primera_vez(client, persona, enlace):
+    flujo_hasta_fotos(client, enlace)
+    assert subir(client, enlace, con_reverso=False).status_code == 400
+    assert not ImagenCifrada.objects.exists()
+
+
+def test_cedula_se_guarda_con_mas_resolucion_que_la_selfie(client, persona, enlace, sin_cola):
+    flujo_hasta_fotos(client, enlace)
+    with mock.patch.object(servicio, "comparar", return_value=resultado(True)):
+        subir(client, enlace)
+    from apps.core import cifrado
+    for tipo, lado in (("CEDULA", 1600), ("CEDULA_REVERSO", 1600)):
+        imagen = ImagenCifrada.objects.get(tipo=tipo)
+        tamano = Image.open(io.BytesIO(cifrado.leer_cifrado(imagen.ruta_archivo))).size
+        assert max(tamano) == lado
 
 
 def test_un_reintento_y_luego_revision_manual(client, persona, enlace, sin_cola):
@@ -109,7 +153,9 @@ def test_un_reintento_y_luego_revision_manual(client, persona, enlace, sin_cola)
     with mock.patch.object(servicio, "comparar", return_value=resultado(False)):
         subir(client, enlace)
         assert client.get(enlace + "estado/").json() == {"estado": "REINTENTAR"}
-        subir(client, enlace)
+        # en el reintento no se vuelve a pedir el reverso
+        assert subir(client, enlace, con_reverso=False).status_code == 200
+    assert ImagenCifrada.objects.filter(tipo="CEDULA_REVERSO").count() == 1
     assert client.get(enlace + "estado/").json() == {"estado": "LISTO"}  # la persona no ve el motivo
     e = Enrolamiento.objects.get()
     persona.refresh_from_db()

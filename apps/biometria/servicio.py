@@ -18,9 +18,10 @@ class ImagenInvalida(Exception):
     pass
 
 
-def preparar(datos: bytes) -> bytes:
-    """Valida la imagen, corrige la orientación, la reduce a 1024 px y la deja en JPEG.
+def preparar(datos: bytes, max_lado: int | None = None) -> bytes:
+    """Valida la imagen, corrige la orientación, la reduce (1024 px por defecto) y la deja en JPEG.
     Además de acelerar la comparación, elimina los metadatos EXIF (ubicación, modelo del teléfono)."""
+    max_lado = max_lado or settings.BIOMETRIA_MAX_LADO_PX
     if len(datos) > settings.BIOMETRIA_MAX_BYTES:
         raise ImagenInvalida("La imagen es demasiado grande.")
     try:
@@ -33,7 +34,7 @@ def preparar(datos: bytes) -> bytes:
         raise ImagenInvalida("Formato de imagen no permitido.")
     if min(imagen.size) < 200:
         raise ImagenInvalida("La imagen tiene muy poca resolución.")
-    imagen.thumbnail((settings.BIOMETRIA_MAX_LADO_PX, settings.BIOMETRIA_MAX_LADO_PX))
+    imagen.thumbnail((max_lado, max_lado))
     salida = io.BytesIO()
     imagen.save(salida, "JPEG", quality=90)
     return salida.getvalue()
@@ -53,6 +54,7 @@ class Resultado:
     duracion_ms: int
     version_deepface: str
     error: str = ""
+    detector_cedula: str = ""
 
 
 def comparar(referencia_jpeg: bytes, selfie_jpeg: bytes) -> Resultado:
@@ -75,24 +77,47 @@ def comparar(referencia_jpeg: bytes, selfie_jpeg: bytes) -> Resultado:
         return Resultado(False, None, antispoofing_real=None, antispoofing_puntaje=None,
                          duracion_ms=_ms(inicio), error="No se detectó un rostro en la selfie.",
                          **base)
-    cara = max(caras, key=lambda c: c["facial_area"]["w"] * c["facial_area"]["h"])
+    cara = _mayor(caras)
     real, puntaje = bool(cara["is_real"]), float(cara["antispoof_score"])
-    try:
-        r = DeepFace.verify(_a_bgr(referencia_jpeg), selfie,
-                            model_name=settings.BIOMETRIA_MODELO,
-                            detector_backend=settings.BIOMETRIA_DETECTOR,
-                            distance_metric=settings.BIOMETRIA_METRICA,
-                            threshold=umbral, silent=True)
-    except ValueError:
+
+    # Cada imagen con su propio detector; luego distancia coseno entre los vectores faciales
+    emb_selfie = _vector(DeepFace, selfie, settings.BIOMETRIA_DETECTOR)
+    referencia = _a_bgr(referencia_jpeg)
+    emb_cedula, detector_cedula = None, ""
+    for detector in settings.BIOMETRIA_DETECTORES_CEDULA:
+        emb_cedula = _vector(DeepFace, referencia, detector)
+        if emb_cedula is not None:
+            detector_cedula = detector
+            break
+    if emb_cedula is None or emb_selfie is None:
+        donde = "la foto de la cédula" if emb_cedula is None else "la selfie"
         return Resultado(False, None, antispoofing_real=real, antispoofing_puntaje=puntaje,
-                         duracion_ms=_ms(inicio),
-                         error="No se detectó un rostro en la foto de la cédula.", **base)
-    distancia = float(r["distance"])
+                         duracion_ms=_ms(inicio), error=f"No se detectó un rostro en {donde}.",
+                         **base)
+    distancia = _distancia_coseno(emb_cedula, emb_selfie)
     return Resultado(coincide=distancia <= umbral and real, distancia=distancia,
                      antispoofing_real=real, antispoofing_puntaje=puntaje,
-                     duracion_ms=_ms(inicio),
+                     duracion_ms=_ms(inicio), detector_cedula=detector_cedula,
                      error="" if real else "La selfie no superó la prueba anti-suplantación.",
                      **base)
+
+
+def _mayor(caras: list[dict]) -> dict:
+    return max(caras, key=lambda c: c["facial_area"]["w"] * c["facial_area"]["h"])
+
+
+def _vector(DeepFace, imagen: np.ndarray, detector: str) -> list[float] | None:
+    try:
+        caras = DeepFace.represent(imagen, model_name=settings.BIOMETRIA_MODELO,
+                                   detector_backend=detector)
+    except ValueError:  # no hay rostro
+        return None
+    return _mayor(caras)["embedding"]
+
+
+def _distancia_coseno(a, b) -> float:
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    return float(1 - a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
 
 
 def _ms(inicio: float) -> int:

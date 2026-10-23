@@ -51,17 +51,36 @@
       <button id="btn-rut" class="boton-primario w-full py-3">Continuar</button>
     </section>
 
-    <!-- 3. Cédula -->
+    <!-- 3. Cédula: frente y reverso, con captura en vivo -->
     <section class="paso" data-paso="cedula">
-      <h2 class="font-bold text-gray-800 text-lg mb-1">Foto de su cédula</h2>
-      <p class="text-sm text-gray-500 mb-4">Saque una foto del <b>frente</b> de su cédula, sobre una superficie plana, con buena luz y sin reflejos.</p>
-      <img id="vista-cedula" class="hidden w-full rounded-xl border mb-3" alt="Vista previa de la cédula">
-      <p id="estado-cedula" class="text-sm text-gray-500 mb-3"></p>
-      <label class="boton-secundario w-full py-3 flex items-center justify-center cursor-pointer mb-3">
-        <i class="fas fa-camera mr-2"></i><span id="texto-btn-cedula">Tomar foto</span>
+      <p class="text-xs font-semibold text-primario-600 uppercase mb-1" id="contador-cedula">Paso 1 de 2</p>
+      <h2 class="font-bold text-gray-800 text-lg mb-1" id="titulo-cedula">Frente de su cédula</h2>
+      <p class="text-sm text-gray-500 mb-3">Ponga la cédula sobre una mesa lisa, de preferencia de color oscuro, y encuádrela dentro del marco. La foto se toma sola.</p>
+
+      <div id="camara-cedula">
+        <div class="relative rounded-2xl overflow-hidden bg-black mb-3">
+          <video id="video-cedula" autoplay playsinline muted class="w-full h-auto block"></video>
+          <div id="marco-cedula" class="absolute border-4 rounded-xl transition-colors"
+               style="box-shadow: 0 0 0 9999px rgba(0,0,0,0.45); border-color: rgba(255,255,255,0.85)"></div>
+        </div>
+        <p id="mensaje-cedula" class="text-center font-semibold text-primario-700 min-h-[1.5rem] mb-3">Abriendo la cámara…</p>
+        <button id="btn-manual-cedula" class="hidden boton-secundario w-full py-3"><i class="fas fa-camera mr-2"></i>Tomar la foto ahora</button>
+      </div>
+
+      <!-- Respaldo si el navegador no permite la cámara en vivo -->
+      <label id="respaldo-cedula" class="hidden boton-secundario w-full py-3 flex items-center justify-center cursor-pointer">
+        <i class="fas fa-camera mr-2"></i>Tomar foto con la cámara del teléfono
         <input type="file" id="archivo-cedula" accept="image/*" capture="environment" class="hidden">
       </label>
-      <button id="btn-cedula" class="boton-primario w-full py-3" disabled>Continuar</button>
+
+      <div id="revision-cedula" class="hidden">
+        <img id="vista-cedula" class="w-full rounded-xl border mb-2" alt="Foto de la cédula">
+        <p class="text-sm text-gray-500 mb-3">¿Se lee bien y sin reflejos?</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-repetir-cedula" class="boton-secundario py-3">Repetir</button>
+          <button id="btn-usar-cedula" class="boton-primario py-3">Usar esta foto</button>
+        </div>
+      </div>
     </section>
 
     <!-- 4. Selfie con prueba de vida -->
@@ -100,6 +119,7 @@
 </div>
 
 <script src="{% static 'vendor/face-api/face-api.js' %}"></script>
+<script src="{% static 'js/captura_cedula.js' %}"></script>
 <script src="{% static 'js/enrolamiento.js' %}"></script>
 </body>
 </html>

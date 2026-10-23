@@ -140,15 +140,19 @@ BIOMETRIA_MAX_INTENTOS = 2
 # (distancia máxima misma persona 0,371; mínima entre personas distintas 0,587).
 # retinaface se descartó (~40 s por comparación en CPU). Recalibrar con datos del piloto.
 BIOMETRIA_MODELO = "Facenet512"
-BIOMETRIA_DETECTOR = "yunet"
+BIOMETRIA_DETECTOR = "yunet"  # selfie
+# En la cédula el rostro es pequeño y en escala de grises: yunet no lo encontró en las
+# pruebas con cédulas reales; mtcnn sí (distancias 0,16 y 0,30 con la selfie). opencv de respaldo.
+BIOMETRIA_DETECTORES_CEDULA = ["mtcnn", "opencv"]
 BIOMETRIA_METRICA = "cosine"
 BIOMETRIA_UMBRAL = env.float("BIOMETRIA_UMBRAL", default=0.40)
 BIOMETRIA_MAX_LADO_PX = 1024
+BIOMETRIA_MAX_LADO_CEDULA_PX = 1600  # más resolución para el rostro pequeño de la cédula
 BIOMETRIA_MAX_BYTES = 8 * 1024 * 1024  # por imagen subida
 
 # Enrolamiento: el enlace dura más que el de control diario (decisión aprobada en el Sprint 1)
 ENROLAMIENTO_HORAS_VALIDEZ = 24
-CONSENTIMIENTO_VERSION = "1.0"
+CONSENTIMIENTO_VERSION = "1.1"  # 1.1: se agrega el reverso de la cédula
 
 # Tareas programadas y reintentos (django-q2 con el ORM como broker)
 Q_CLUSTER = {

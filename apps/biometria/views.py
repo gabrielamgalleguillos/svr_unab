@@ -119,10 +119,12 @@ def subir_fotos(request, valor):
     if enrolamiento.procesando or enrolamiento.estado != Enrolamiento.Estado.EN_CURSO:
         return JsonResponse({"error": "Las fotos ya fueron recibidas."}, status=409)
     cedula, selfie = request.FILES.get("cedula"), request.FILES.get("selfie")
-    if not cedula or not selfie:
+    reverso = request.FILES.get("cedula_reverso")
+    if not cedula or not selfie or (reverso is None and reglas.falta_reverso(enrolamiento)):
         return JsonResponse({"error": "Faltan las fotos."}, status=400)
     try:
-        reglas.recibir_fotos(enrolamiento, cedula.read(), selfie.read())
+        reglas.recibir_fotos(enrolamiento, cedula.read(), selfie.read(),
+                             reverso.read() if reverso else None)
     except servicio.ImagenInvalida as e:
         return JsonResponse({"error": str(e)}, status=400)
     return JsonResponse({"estado": "PROCESANDO"})

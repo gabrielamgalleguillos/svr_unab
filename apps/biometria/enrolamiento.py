@@ -46,13 +46,24 @@ def iniciar(request, token) -> Enrolamiento:
                                        vigente=False)
 
 
-def recibir_fotos(enrolamiento: Enrolamiento, cedula: bytes, selfie: bytes) -> None:
-    """Normaliza y cifra las dos imágenes y encola la comparación."""
-    cedula_jpeg = servicio.preparar(cedula)
-    selfie_jpeg = servicio.preparar(selfie)
+def falta_reverso(enrolamiento: Enrolamiento) -> bool:
+    return not enrolamiento.imagenes.filter(tipo=ImagenCifrada.Tipo.CEDULA_REVERSO).exists()
+
+
+def recibir_fotos(enrolamiento: Enrolamiento, cedula: bytes, selfie: bytes,
+                  reverso: bytes | None = None) -> None:
+    """Normaliza y cifra las imágenes y encola la comparación.
+    El reverso se pide una sola vez: en un reintento solo se repiten el frente y la selfie."""
+    imagenes = [
+        (ImagenCifrada.Tipo.CEDULA,
+         servicio.preparar(cedula, settings.BIOMETRIA_MAX_LADO_CEDULA_PX)),
+        (ImagenCifrada.Tipo.SELFIE_ENROLAMIENTO, servicio.preparar(selfie)),
+    ]
+    if reverso is not None:
+        imagenes.append((ImagenCifrada.Tipo.CEDULA_REVERSO,
+                         servicio.preparar(reverso, settings.BIOMETRIA_MAX_LADO_CEDULA_PX)))
     with transaction.atomic():
-        for tipo, datos in ((ImagenCifrada.Tipo.CEDULA, cedula_jpeg),
-                            (ImagenCifrada.Tipo.SELFIE_ENROLAMIENTO, selfie_jpeg)):
+        for tipo, datos in imagenes:
             archivo = cifrado.guardar_cifrado(datos, f"enrolamiento/{enrolamiento.persona_id}")
             ImagenCifrada.objects.create(tipo=tipo, ruta_archivo=archivo.ruta_relativa,
                                          sha256=archivo.sha256,
@@ -90,7 +101,8 @@ def procesar(enrolamiento_id: int) -> None:
                                error="Error interno al comparar.")
     Comparacion.objects.create(
         imagen_referencia=cedula, imagen_sonda=selfie, modelo=settings.BIOMETRIA_MODELO,
-        detector=settings.BIOMETRIA_DETECTOR, metrica_distancia=settings.BIOMETRIA_METRICA,
+        detector=f"{r.detector_cedula or '-'}/{settings.BIOMETRIA_DETECTOR}",  # cédula/selfie
+        metrica_distancia=settings.BIOMETRIA_METRICA,
         distancia=r.distancia, umbral=r.umbral, coincide=r.coincide,
         antispoofing_real=r.antispoofing_real, antispoofing_puntaje=r.antispoofing_puntaje,
         duracion_ms=r.duracion_ms, version_deepface=r.version_deepface, error=r.error)

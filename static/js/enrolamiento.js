@@ -8,7 +8,11 @@
   const CSRF = app.querySelector('[name=csrfmiddlewaretoken]').value;
   const $ = (id) => document.getElementById(id);
 
-  let fotoCedula = null;   // Blob JPEG
+  const fotos = { frente: null, reverso: null };  // Blobs JPEG
+  let reversoEnviado = false;  // en un reintento no se vuelve a pedir el reverso
+  let ladoActual = 'frente';
+  let fotoPendiente = null;
+  let captura = null;
   let flujoVideo = null;
   let modelosListos = null;
 
@@ -16,6 +20,7 @@
   function mostrar(paso) {
     document.querySelectorAll('.paso').forEach((s) => s.classList.toggle('activo', s.dataset.paso === paso));
     if (paso !== 'selfie') detenerCamara();
+    if (paso !== 'cedula' && captura) { captura.detener(); captura = null; }
     window.scrollTo(0, 0);
   }
 
@@ -72,38 +77,70 @@
     error();
     try {
       await enviar('rut/', { rut: $('rut').value });
-      mostrar('cedula');
+      abrirCedula('frente');
     } catch (e) { error(e.message); }
   });
 
-  // ---------- 3. cédula ----------
+  // ---------- 3. cédula (frente y reverso) ----------
+  function abrirCedula(lado) {
+    ladoActual = lado;
+    fotoPendiente = null;
+    $('titulo-cedula').textContent = lado === 'frente' ? 'Frente de su cédula (lado de la foto)' : 'Reverso de su cédula';
+    $('contador-cedula').textContent = lado === 'frente' ? 'Paso 1 de 2' : 'Paso 2 de 2';
+    $('contador-cedula').classList.toggle('hidden', reversoEnviado);
+    $('revision-cedula').classList.add('hidden');
+    $('respaldo-cedula').classList.add('hidden');
+    $('camara-cedula').classList.remove('hidden');
+    $('btn-manual-cedula').classList.add('hidden');
+    mostrar('cedula');
+    iniciarCapturaCedula();
+  }
+
+  async function iniciarCapturaCedula() {
+    if (captura) captura.detener();
+    captura = new CapturaCedula({
+      video: $('video-cedula'), marco: $('marco-cedula'), mensaje: $('mensaje-cedula'),
+      botonManual: $('btn-manual-cedula'), conRostro: ladoActual === 'frente',
+      alCapturar: (blob, vista) => revisarCedula(blob, vista),
+    });
+    try {
+      if (ladoActual === 'frente') await cargarModelos().catch(() => {});
+      await captura.iniciar();
+    } catch (e) {
+      // Sin cámara en vivo (permiso denegado o navegador antiguo): cámara normal del teléfono
+      captura = null;
+      $('camara-cedula').classList.add('hidden');
+      $('respaldo-cedula').classList.remove('hidden');
+    }
+  }
+
+  function revisarCedula(blob, vista) {
+    fotoPendiente = blob;
+    $('vista-cedula').src = vista;
+    $('camara-cedula').classList.add('hidden');
+    $('respaldo-cedula').classList.add('hidden');
+    $('revision-cedula').classList.remove('hidden');
+  }
+
   $('archivo-cedula').addEventListener('change', async (e) => {
     const archivo = e.target.files[0];
     if (!archivo) return;
-    error();
-    $('btn-cedula').disabled = true;
-    $('estado-cedula').textContent = 'Revisando la foto…';
     const img = new Image();
     img.src = URL.createObjectURL(archivo);
     await img.decode();
-    $('vista-cedula').src = img.src;
-    $('vista-cedula').classList.remove('hidden');
-    $('texto-btn-cedula').textContent = 'Tomar otra foto';
-    try {
-      await cargarModelos();
-      const cara = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.3 }));
-      if (!cara) {
-        $('estado-cedula').textContent = 'No se distingue la foto de la cédula. Tome otra más cerca y sin reflejos.';
-        return;
-      }
-    } catch (err) {
-      // Si face-api no funciona en este teléfono, el servidor igual valida la foto
-    }
-    fotoCedula = await aJpeg(img, img.naturalWidth, img.naturalHeight);
-    $('estado-cedula').textContent = 'Foto lista.';
-    $('btn-cedula').disabled = false;
+    revisarCedula(await aJpeg(img, img.naturalWidth, img.naturalHeight, 1600), img.src);
   });
-  $('btn-cedula').addEventListener('click', () => { mostrar('selfie'); iniciarSelfie(); });
+
+  $('btn-repetir-cedula').addEventListener('click', () => abrirCedula(ladoActual));
+  $('btn-usar-cedula').addEventListener('click', () => {
+    fotos[ladoActual] = fotoPendiente;
+    if (ladoActual === 'frente' && !reversoEnviado && !fotos.reverso) {
+      abrirCedula('reverso');
+    } else {
+      mostrar('selfie');
+      iniciarSelfie();
+    }
+  });
 
   // ---------- 4. selfie con prueba de vida ----------
   const RETOS = ['centrar', 'parpadeo', 'giro'];
@@ -189,14 +226,16 @@
     detenerCamara();
     mostrar('procesando');
     const datos = new FormData();
-    datos.append('cedula', fotoCedula, 'cedula.jpg');
+    datos.append('cedula', fotos.frente, 'cedula_frente.jpg');
+    if (!reversoEnviado) datos.append('cedula_reverso', fotos.reverso, 'cedula_reverso.jpg');
     datos.append('selfie', selfie, 'selfie.jpg');
     try {
       await enviar('fotos/', datos);
+      reversoEnviado = true;
       consultarEstado();
     } catch (e) {
       error(e.message);
-      mostrar('cedula');
+      abrirCedula('frente');
     }
   }
 
@@ -207,13 +246,9 @@
       const datos = await resp.json();
       if (datos.estado === 'LISTO') { mostrar('final'); return; }
       if (datos.estado === 'REINTENTAR' || datos.estado === 'EN_CURSO') {
-        error('No pudimos validar las fotos. Intente nuevamente con buena luz.');
-        fotoCedula = null;
-        $('btn-cedula').disabled = true;
-        $('vista-cedula').classList.add('hidden');
-        $('estado-cedula').textContent = '';
-        $('texto-btn-cedula').textContent = 'Tomar foto';
-        mostrar('cedula');
+        error('No pudimos validar las fotos. Repita el frente de la cédula y la selfie, con buena luz.');
+        fotos.frente = null;
+        abrirCedula('frente');
         return;
       }
     } catch (e) { /* fallo de red puntual: se reintenta */ }
@@ -222,7 +257,8 @@
 
   // ---------- inicio ----------
   const pasoInicial = app.dataset.paso;
-  mostrar(pasoInicial);
+  if (pasoInicial === 'cedula') abrirCedula('frente');
+  else mostrar(pasoInicial);
   if (pasoInicial === 'procesando') consultarEstado();
   if (pasoInicial !== 'consentimiento') cargarModelos();
 })();
