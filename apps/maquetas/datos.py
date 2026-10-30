@@ -102,5 +102,5 @@ VERIFICADOS = [14, 15, 15, 16, 15, 17, 16, 17, 18, 17, 18, 18, 19, 18]
 ALERTAS = [6, 5, 5, 4, 5, 3, 4, 3, 2, 3, 2, 2, 1, 2]
 ALERTAS_POR_TIPO = {
     "Fuera de la geocerca": 14, "No verificó a tiempo": 11, "Falla biométrica": 8,
-    "GPS de baja precisión": 6, "Fuera de geocerca y falla biométrica": 4, "Seguridad": 2,
+    "GPS de baja precisión": 6, "Geocerca y biometría": 4, "Seguridad": 2,
 }

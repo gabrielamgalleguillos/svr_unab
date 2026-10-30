@@ -25,6 +25,7 @@
   font-weight: 600;
   padding: 0.25rem 0.5rem;
   border-radius: 9999px;
+  white-space: nowrap;
 }
 
 .campo {

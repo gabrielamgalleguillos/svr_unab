@@ -161,7 +161,7 @@
     document.getElementById('estado-gps').innerHTML = '<i class="fas fa-circle-check mr-1 text-green-600"></i>Ubicación obtenida (precisión 12 m)';
     setTimeout(() => ir('selfie'), 900);
   });
-  ir('mensaje');
+  ir(location.hash.slice(1) || 'mensaje');  // p. ej. #selfie abre directo ese paso
 })();
 </script>
 </body>
