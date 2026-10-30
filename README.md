@@ -85,7 +85,7 @@ Requisitos: XAMPP (con MySQL/MariaDB iniciado), Python 3.13 y Git.
    .venv\Scripts\python.exe manage.py qcluster
    ```
 
-Las cuentas de funcionarios se crean en **Administración → Usuarios**, asignando el grupo *Administrador de casos* (Gendarmería) o *Funcionario de Carabineros*.
+Las cuentas de funcionarios se crean en **Administración → Usuarios**, asignando el grupo *Administrador de casos* o *Funcionario de Carabineros*.
 
 ### Correo en desarrollo (Mailpit)
 
@@ -137,7 +137,7 @@ Las pruebas crean y eliminan su propia base de datos (`test_svr_db`).
 
 | Rol | Puede |
 |---|---|
-| Administrador de casos (Gendarmería) | Dar de alta y de baja a personas, ver enrolamientos e imágenes biométricas (con auditoría) |
+| Administrador de casos (Carabineros) | Dar de alta y de baja a personas, ver enrolamientos e imágenes biométricas (con auditoría) |
 | Funcionario de Carabineros | Ver el listado priorizado, lanzar verificaciones aleatorias y registrar visitas presenciales |
 | Persona controlada | No tiene cuenta: accede solo mediante el enlace de verificación |
 

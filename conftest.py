@@ -18,8 +18,7 @@ def _crear_usuario(email, rol, grupos):
     usuario = Usuario.objects.create_user(
         username=email.split("@")[0], email=email, password="Clave-Segura-2026",
         nombre_completo=f"Funcionario {email.split('@')[0]}",
-        institucion=Usuario.Institucion.GENCHI if rol == roles.ADMIN_CASOS
-        else Usuario.Institucion.CARABINEROS,
+        institucion=Usuario.Institucion.CARABINEROS,
     )
     usuario.groups.add(grupos[rol])
     return usuario
@@ -27,7 +26,7 @@ def _crear_usuario(email, rol, grupos):
 
 @pytest.fixture
 def admin_casos(grupos):
-    return _crear_usuario("gendarmeria@svr.test", roles.ADMIN_CASOS, grupos)
+    return _crear_usuario("admin.casos@svr.test", roles.ADMIN_CASOS, grupos)
 
 
 @pytest.fixture

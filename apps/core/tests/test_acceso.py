@@ -33,7 +33,7 @@ def test_panel_exige_sesion(client, db):
 
 def test_login_con_correo(client, admin_casos):
     respuesta = client.post(reverse("core:login"),
-                            {"username": "gendarmeria@svr.test", "password": "Clave-Segura-2026"})
+                            {"username": "admin.casos@svr.test", "password": "Clave-Segura-2026"})
     assert respuesta.status_code == 302
     respuesta = client.get(reverse("core:inicio"))
     assert respuesta.status_code == 200
@@ -42,7 +42,7 @@ def test_login_con_correo(client, admin_casos):
 
 def test_login_incorrecto_muestra_error(client, admin_casos):
     respuesta = client.post(reverse("core:login"),
-                            {"username": "gendarmeria@svr.test", "password": "otra"})
+                            {"username": "admin.casos@svr.test", "password": "otra"})
     assert respuesta.status_code == 200
     assert "Correo o contraseña incorrectos." in respuesta.content.decode()
 

@@ -4,15 +4,15 @@ from django.db import models
 
 
 class Usuario(AbstractUser):
-    """Funcionario con cuenta (Gendarmería o Carabineros). Inicia sesión con su correo."""
+    """Funcionario de Carabineros con cuenta. Inicia sesión con su correo."""
 
     class Institucion(models.TextChoices):
-        GENCHI = "GENCHI", "Gendarmería de Chile"
         CARABINEROS = "CARABINEROS", "Carabineros de Chile"
 
     email = models.EmailField("correo electrónico", unique=True)
     nombre_completo = models.CharField(max_length=150)
-    institucion = models.CharField(max_length=12, choices=Institucion.choices)
+    institucion = models.CharField(max_length=12, choices=Institucion.choices,
+                                   default=Institucion.CARABINEROS)
     codigo_funcionario = models.CharField(max_length=30, blank=True)
 
     USERNAME_FIELD = "email"

@@ -4,8 +4,8 @@ from functools import wraps
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 
-ADMIN_CASOS = "Administrador de casos"        # Gendarmería
-CARABINEROS = "Funcionario de Carabineros"
+ADMIN_CASOS = "Administrador de casos"        # Carabineros, oficina de control de penas
+CARABINEROS = "Funcionario de Carabineros"   # Carabineros, fiscalización en terreno
 
 # Permisos de cada rol: (app_label, codename)
 PERMISOS = {

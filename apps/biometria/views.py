@@ -30,7 +30,7 @@ from .models import Enrolamiento, ImagenCifrada
 
 MENSAJES = {
     tokens.Estado.INEXISTENTE: "El enlace no es válido. Revise que lo haya copiado completo.",
-    tokens.Estado.EXPIRADO: "El enlace expiró. Solicite uno nuevo a Gendarmería.",
+    tokens.Estado.EXPIRADO: "El enlace expiró. Solicite uno nuevo a Carabineros.",
     tokens.Estado.USADO: "Este enlace ya fue utilizado.",
     tokens.Estado.BLOQUEADO: "Por seguridad el enlace está bloqueado unos minutos. "
                              "Intente nuevamente más tarde.",
@@ -138,7 +138,7 @@ def estado(request, valor):
     return JsonResponse({"estado": reglas.estado_publico(enrolamiento)})
 
 
-# --- Internas (Gendarmería) -----------------------------------------------------------
+# --- Internas (administrador de casos) ------------------------------------------------
 
 def _qr_svg(texto: str) -> str:
     imagen = qrcode.make(texto, image_factory=qrcode.image.svg.SvgPathImage, box_size=8)
