@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "apps.notificaciones",
     "apps.priorizacion",
     "apps.reportes",
+    "apps.maquetas",
 ]
 
 MIDDLEWARE = [

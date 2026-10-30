@@ -1,0 +1,64 @@
+{% extends "maquetas/_base.html" %}
+
+{% block maqueta %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-primario-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Instancias notificadas</p>
+    <p class="text-3xl font-bold text-primario-700">{{ notificadas }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-blue-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Intentos de envío</p>
+    <p class="text-3xl font-bold text-blue-600">{{ intentos }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-green-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Con envío entregado</p>
+    <p class="text-3xl font-bold text-green-600">{{ entregadas }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-amber-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Tasa de entrega (OE2)</p>
+    <p class="text-3xl font-bold text-amber-600">{{ tasa }} %</p>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b flex items-center justify-between flex-wrap gap-2">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-list-check mr-2 text-primario-600"></i>Bitácora de envíos de hoy</h2>
+    <p class="text-xs text-gray-500">Tasa = instancias con al menos un envío entregado ÷ instancias notificadas</p>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Persona</th>
+          <th class="px-4 py-3 text-left">Instancia</th>
+          <th class="px-4 py-3 text-left">Intentos (canal · destino · estado · hora)</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for fila in filas %}
+        <tr class="hover:bg-gray-50 align-top">
+          <td class="px-4 py-3 font-medium">{{ fila.nombre }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ fila.tipo }}</td>
+          <td class="px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2">
+            {% for canal, destino, estado, hora in fila.intentos %}
+              {% if not forloop.first %}<i class="fas fa-arrow-right text-gray-300 text-xs"></i>{% endif %}
+              <span class="inline-flex items-center gap-2 border rounded-lg px-2 py-1 text-xs">
+                {% if canal == "WHATSAPP" %}<i class="fab fa-whatsapp text-green-600"></i>{% elif canal == "SMS" %}<i class="fas fa-comment-sms text-blue-600"></i>{% else %}<i class="fas fa-envelope text-gray-600"></i>{% endif %}
+                <span class="font-mono text-gray-500">{{ destino }}</span>
+                {% if estado == "LEIDO" %}<span class="insignia bg-green-100 text-green-700">Leído</span>
+                {% elif estado == "ENTREGADO" %}<span class="insignia bg-blue-100 text-blue-700">Entregado</span>
+                {% else %}<span class="insignia bg-red-100 text-red-700">Fallido</span>{% endif %}
+                <span class="text-gray-400">{{ hora }}</span>
+              </span>
+            {% endfor %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-xs text-gray-400"><i class="fas fa-user-shield mr-1"></i>Los destinos se muestran enmascarados: la bitácora no expone el teléfono ni el correo completos.</p>
+{% endblock %}

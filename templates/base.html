@@ -30,6 +30,7 @@
       <a href="{% url 'personas:crear' %}" class="nav-boton {% if app == 'personas' and vista == 'crear' %}nav-activo{% endif %}"><i class="fas fa-user-plus mr-1"></i>Agregar</a>
       <a href="{% url 'personas:importar' %}" class="nav-boton {% if app == 'personas' and vista in 'importar lote' %}nav-activo{% endif %}"><i class="fas fa-file-csv mr-1"></i>Importar CSV</a>
       {% endif %}
+      <a href="{% url 'maquetas:indice' %}" class="nav-boton {% if app == 'maquetas' %}nav-activo{% endif %}"><i class="fas fa-flask mr-1"></i>Maquetas</a>
       {% endwith %}
       {% if user.is_staff %}
       <a href="{% url 'admin:index' %}" class="nav-boton"><i class="fas fa-users-gear mr-1"></i>Administración</a>

@@ -1,0 +1,80 @@
+{% extends "maquetas/_base.html" %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
+{% block maqueta %}
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+  <div class="bg-white rounded-xl shadow-sm p-4 lg:col-span-3">
+    <div id="mapa" class="h-[34rem] rounded-xl border"></div>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm p-5 space-y-4 text-sm">
+    <h3 class="font-semibold text-gray-700"><i class="fas fa-route mr-2 text-primario-600"></i>Ruta sugerida</h3>
+    <p class="text-xs text-gray-500">Solo los casos de prioridad alta y media. Haga clic para ubicarlos en el mapa.</p>
+    <ol class="space-y-2">
+      {% for c in casos %}{% if c.prioridad != "BAJA" %}
+      <li>
+        <button type="button" class="w-full text-left rounded-lg border px-3 py-2 hover:bg-gray-50" data-caso="{{ c.id }}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium text-xs">{{ c.nombre }}</span>
+            {% include "maquetas/_prioridad.html" with prioridad=c.prioridad %}
+          </div>
+          <p class="text-xs text-gray-400">{{ c.comuna }} · {{ c.resultado_texto }}</p>
+        </button>
+      </li>
+      {% endif %}{% endfor %}
+    </ol>
+    <div class="border-t pt-3 space-y-1 text-xs text-gray-600">
+      <p><span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-2"></span>Alta ({{ conteo.ALTA }})</p>
+      <p><span class="inline-block w-3 h-3 rounded-full bg-amber-500 mr-2"></span>Media ({{ conteo.MEDIA }})</p>
+      <p><span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-2"></span>Baja ({{ conteo.BAJA }})</p>
+      <p><i class="fas fa-location-crosshairs text-gray-700 mr-2"></i>Última ubicación reportada</p>
+      <p><span class="inline-block w-3 h-3 rounded-full border-2 border-primario-600 mr-2"></span>Geocerca del domicilio</p>
+    </div>
+  </div>
+</div>
+{{ casos|json_script:"datos-casos" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Maqueta del mapa de fiscalización (S3-03): domicilio, geocerca y última ubicación por caso
+(function () {
+  const casos = JSON.parse(document.getElementById('datos-casos').textContent);
+  const colores = { ALTA: '#ef4444', MEDIA: '#f59e0b', BAJA: '#22c55e' };
+  const mapa = L.map('mapa').setView([-33.47, -70.65], 11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap',
+  }).addTo(mapa);
+
+  const marcadores = {};
+  casos.forEach(c => {
+    const casa = [c.lat, c.lon];
+    L.circle(casa, { radius: c.radio, color: '#4338ca', weight: 1, fillOpacity: 0.1 }).addTo(mapa);
+    marcadores[c.id] = L.circleMarker(casa, {
+      radius: 9, color: '#fff', weight: 2, fillColor: colores[c.prioridad], fillOpacity: 1,
+    }).addTo(mapa).bindPopup(
+      `<strong>${c.nombre}</strong><br>${c.comuna}<br>${c.resultado_texto}<br>` +
+      `<span style="color:#6b7280">Regla ${c.regla}</span>`);
+    // Si la persona reportó fuera de la geocerca, se dibuja dónde estaba (dirección ficticia)
+    if (c.distancia && c.distancia > c.radio) {
+      const desfase = c.distancia / 111000;
+      const reportada = [c.lat + desfase * 0.6, c.lon + desfase * 0.8];
+      L.polyline([casa, reportada], { color: colores[c.prioridad], dashArray: '4 4', weight: 2 }).addTo(mapa);
+      L.marker(reportada, {
+        icon: L.divIcon({ className: '', html: '<i class="fas fa-location-crosshairs" style="font-size:18px;color:#111827"></i>', iconSize: [18, 18] }),
+      }).addTo(mapa).bindPopup(`Ubicación reportada: ${c.distancia} m del domicilio`);
+    }
+  });
+
+  document.querySelectorAll('[data-caso]').forEach(boton => boton.addEventListener('click', () => {
+    const marcador = marcadores[boton.dataset.caso];
+    mapa.setView(marcador.getLatLng(), 15);
+    marcador.openPopup();
+  }));
+})();
+</script>
+{% endblock %}

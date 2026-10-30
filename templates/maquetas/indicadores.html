@@ -1,0 +1,79 @@
+{% extends "maquetas/_base.html" %}
+
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block maqueta %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-primario-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Instancias (14 días)</p>
+    <p class="text-3xl font-bold text-primario-700">{{ instancias }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-green-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Cumplimiento verificado</p>
+    <p class="text-3xl font-bold text-green-600">{{ cumplimiento }} %</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-red-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Visitas realizadas</p>
+    <p class="text-3xl font-bold text-red-600">{{ visitas_con_svr }}</p>
+    <p class="text-xs text-gray-400">de {{ visitas_sin_svr }} sin SVR</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-amber-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Reducción de visitas a cumplidores</p>
+    <p class="text-3xl font-bold text-amber-600">{{ reduccion }} %</p>
+    <p class="text-xs text-gray-400">Meta del OE3</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="bg-white rounded-xl shadow-sm p-6 lg:col-span-2">
+    <h3 class="font-semibold text-gray-700 mb-4"><i class="fas fa-chart-column mr-2 text-primario-600"></i>Resultado diario de las verificaciones</h3>
+    <div class="h-72"><canvas id="grafico-diario"></canvas></div>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm p-6">
+    <h3 class="font-semibold text-gray-700 mb-4"><i class="fas fa-chart-bar mr-2 text-primario-600"></i>Alertas por tipo</h3>
+    <div class="h-72"><canvas id="grafico-tipos"></canvas></div>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm p-6 text-sm space-y-2">
+  <h3 class="font-semibold text-gray-700"><i class="fas fa-square-root-variable mr-2 text-primario-600"></i>Cómo se calcula la reducción de visitas a cumplidores</h3>
+  <p class="font-mono bg-gray-50 rounded-lg px-3 py-2">reducción = 1 − (visitas a cumplidores con SVR ÷ visitas a cumplidores sin SVR) = 1 − ({{ cumplidores_con_svr }} ÷ {{ cumplidores_sin_svr }}) = {{ reduccion }} %</p>
+  <p class="text-gray-500">Sin el sistema, Carabineros visita a todas las personas, incluidas las que cumplen. Con el sistema solo visita las alertas; las visitas en que la persona resultó estar presente cuentan como visitas a cumplidores.</p>
+</div>
+{{ graficos|json_script:"datos-graficos" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById('datos-graficos').textContent);
+  Chart.defaults.font.family = 'ui-sans-serif, system-ui, sans-serif';
+  new Chart(document.getElementById('grafico-diario'), {
+    type: 'bar',
+    data: {
+      labels: d.dias,
+      datasets: [
+        { label: 'Verificados', data: d.verificados, backgroundColor: '#22c55e', borderRadius: 4 },
+        { label: 'Alertas', data: d.alertas, backgroundColor: '#ef4444', borderRadius: 4 },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } },
+      plugins: { legend: { position: 'bottom' } },
+    },
+  });
+  new Chart(document.getElementById('grafico-tipos'), {
+    type: 'bar',
+    data: { labels: d.tipos, datasets: [{ data: d.cantidades, backgroundColor: '#f59e0b', borderRadius: 4 }] },
+    options: {
+      indexAxis: 'y', maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true }, y: { grid: { display: false } } },
+    },
+  });
+})();
+</script>
+{% endblock %}

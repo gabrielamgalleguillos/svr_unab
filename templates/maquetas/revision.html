@@ -1,0 +1,47 @@
+{% extends "maquetas/_base.html" %}
+
+{% block maqueta %}
+<div class="bg-white rounded-xl shadow-sm p-6 space-y-6">
+  <div class="flex items-start justify-between flex-wrap gap-3">
+    <div>
+      <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-user-check mr-2 text-primario-600"></i>Revisión manual</h2>
+      <p class="text-sm text-gray-500">{{ caso.nombre }} · <span class="font-mono">{{ caso.run }}</span> · {{ caso.comuna }}</p>
+    </div>
+    {% include "maquetas/_prioridad.html" with prioridad=caso.prioridad %}
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="text-center">
+      <p class="etiqueta">Referencia del enrolamiento</p>
+      <div class="aspect-[3/4] rounded-xl bg-slate-100 border flex items-center justify-center"><i class="fas fa-id-card text-6xl text-slate-300"></i></div>
+    </div>
+    <div class="text-center">
+      <p class="etiqueta">Selfie de la verificación (21:07)</p>
+      <div class="aspect-[3/4] rounded-xl bg-slate-100 border flex items-center justify-center"><i class="fas fa-user text-6xl text-slate-300"></i></div>
+    </div>
+    <div class="space-y-3 text-sm">
+      <p class="etiqueta">Resultado automático</p>
+      <div class="rounded-xl border p-4 space-y-2">
+        <p class="flex justify-between"><span class="text-gray-500">Distancia facial</span><span class="font-semibold text-red-600">0,47</span></p>
+        <p class="flex justify-between"><span class="text-gray-500">Umbral</span><span>0,40</span></p>
+        <p class="flex justify-between"><span class="text-gray-500">Prueba de vida</span><span class="text-green-600">Superada</span></p>
+        <p class="flex justify-between"><span class="text-gray-500">Intentos</span><span>2 de 2</span></p>
+        <p class="flex justify-between"><span class="text-gray-500">Ubicación</span><span class="text-green-600">{{ caso.distancia }} m · dentro</span></p>
+      </div>
+      <p class="text-xs text-gray-500">Dentro del domicilio, pero el rostro no superó el umbral: puede ser un falso negativo (poca luz, ángulo). Riesgo R2.</p>
+    </div>
+  </div>
+
+  <div class="border-t pt-5 space-y-4">
+    <div>
+      <label class="etiqueta">Fundamento de la decisión</label>
+      <textarea class="campo" rows="2" placeholder="Ej.: imagen oscura; se confirma identidad por rasgos y ubicación."></textarea>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button type="button" class="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"><i class="fas fa-xmark mr-1"></i> Mantener alerta y visitar</button>
+      <button type="button" class="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"><i class="fas fa-check mr-1"></i> Confirmar identidad</button>
+    </div>
+    <p class="text-xs text-gray-400"><i class="fas fa-shield-halved mr-1"></i>Ver estas imágenes queda registrado en la auditoría (Ley 21.719). La reclasificación guarda quién la hizo y conserva la regla original.</p>
+  </div>
+</div>
+{% endblock %}

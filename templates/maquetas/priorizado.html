@@ -1,0 +1,82 @@
+{% extends "maquetas/_base.html" %}
+
+{% block maqueta %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-red-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Prioridad alta</p>
+    <p class="text-3xl font-bold text-red-600">{{ conteo.ALTA }}</p>
+    <p class="text-xs text-gray-400">Visitar hoy</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-amber-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Prioridad media</p>
+    <p class="text-3xl font-bold text-amber-600">{{ conteo.MEDIA }}</p>
+    <p class="text-xs text-gray-400">Visitar si hay dotación</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-green-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Prioridad baja</p>
+    <p class="text-3xl font-bold text-green-600">{{ conteo.BAJA }}</p>
+    <p class="text-xs text-gray-400">Cumplimiento verificado</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-primario-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Visitas evitadas hoy</p>
+    <p class="text-3xl font-bold text-primario-700">{{ conteo.BAJA }}</p>
+    <p class="text-xs text-gray-400">Personas que no requieren visita</p>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b flex items-center justify-between flex-wrap gap-3">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-ranking-star mr-2 text-primario-600"></i>Listado priorizado</h2>
+    <div class="flex flex-wrap gap-2 items-center">
+      <input type="date" class="campo !w-auto" value="2026-10-30">
+      <select class="campo !w-auto"><option>Todas las comunas</option>{% for c in comunas %}<option>{{ c }}</option>{% endfor %}</select>
+      <select class="campo !w-auto"><option>Todas las prioridades</option><option>Alta</option><option>Media</option><option>Baja</option></select>
+      <button type="button" class="boton-secundario"><i class="fas fa-file-excel mr-1 text-green-600"></i> Exportar</button>
+    </div>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Prioridad</th>
+          <th class="px-4 py-3 text-left">Persona</th>
+          <th class="px-4 py-3 text-left">Resultado</th>
+          <th class="px-4 py-3 text-left">Regla aplicada</th>
+          <th class="px-4 py-3 text-center">Distancia</th>
+          <th class="px-4 py-3 text-center">Hora</th>
+          <th class="px-4 py-3 text-center">Acción</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for c in casos %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3">{% include "maquetas/_prioridad.html" with prioridad=c.prioridad %}</td>
+          <td class="px-4 py-3">
+            <p class="font-medium">{{ c.nombre }}</p>
+            <p class="text-xs text-gray-400"><span class="font-mono">{{ c.run }}</span> · {{ c.comuna }}</p>
+          </td>
+          <td class="px-4 py-3 text-gray-700">{{ c.resultado_texto }}</td>
+          <td class="px-4 py-3">
+            <p class="font-mono text-xs text-primario-700">{{ c.regla }}</p>
+            <p class="text-xs text-gray-500 max-w-xs">{{ c.regla_texto }}</p>
+          </td>
+          <td class="px-4 py-3 text-center text-gray-600">
+            {% if c.distancia is not None %}{{ c.distancia }} m{% if c.precision > 100 %}<p class="text-xs text-amber-600">± {{ c.precision }} m</p>{% endif %}{% else %}—{% endif %}
+          </td>
+          <td class="px-4 py-3 text-center text-gray-600">{{ c.hora|default:"Sin respuesta" }}</td>
+          <td class="px-4 py-3 text-center whitespace-nowrap">
+            {% if c.resultado == "ALERTA_BIOMETRIA" %}
+            <a href="{% url 'maquetas:revision' %}" class="text-primario-700 hover:underline text-xs font-semibold"><i class="fas fa-user-check mr-1"></i>Revisar</a>
+            {% elif c.prioridad != "BAJA" %}
+            <a href="{% url 'maquetas:visita' %}" class="text-primario-700 hover:underline text-xs font-semibold"><i class="fas fa-clipboard-check mr-1"></i>Registrar visita</a>
+            {% else %}
+            <span class="text-xs text-gray-400">No requiere</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

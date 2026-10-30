@@ -1,0 +1,168 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Verificación (maqueta) – SVR</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="{% static 'js/tailwind.config.js' %}"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{% static 'css/svr.css' %}">
+<style>
+  .paso { display: none; }
+  .paso.activo { display: block; }
+  .selector.activo { background: #fff; color: #312e81; }
+  @keyframes barrido { from { top: 10%; } to { top: 85%; } }
+  .barrido { position: absolute; left: 22%; right: 22%; height: 2px; background: #a5b4fc; animation: barrido 1.6s ease-in-out infinite alternate; }
+</style>
+</head>
+<body class="bg-gradient-to-br from-primario-900 to-slate-800 min-h-screen p-4">
+
+<div class="max-w-md mx-auto pt-2 pb-10">
+  <div class="bg-amber-100 text-amber-800 text-xs rounded-xl px-3 py-2 mb-3 flex items-center gap-2">
+    <i class="fas fa-flask"></i> Maqueta del Sprint 2 (S2-02 a S2-06): datos ficticios, sin cámara ni GPS reales.
+  </div>
+  <div class="flex flex-wrap gap-1 mb-5 text-xs" id="selectores">
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="mensaje">1 · Mensaje</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="run">2 · RUN</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="ubicacion">3 · Ubicación</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="selfie">4 · Selfie</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="procesando">5 · Procesando</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="completado">6 · Completado</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="estados">Otros estados</button>
+  </div>
+
+  <!-- 1. Mensaje recibido (WhatsApp; si falla, SMS y luego correo) -->
+  <section class="paso" data-paso="mensaje">
+    <div class="rounded-2xl overflow-hidden shadow-2xl">
+      <div class="bg-[#075e54] text-white px-4 py-3 flex items-center gap-3">
+        <i class="fas fa-arrow-left"></i>
+        <div class="w-9 h-9 rounded-full bg-primario-500 flex items-center justify-center"><i class="fas fa-shield-halved text-sm"></i></div>
+        <div><p class="font-semibold text-sm">SVR Control</p><p class="text-xs text-green-100">en línea</p></div>
+      </div>
+      <div class="bg-[#ece5dd] px-3 py-6 min-h-[22rem] space-y-3">
+        <p class="text-center"><span class="bg-white/70 text-gray-600 text-xs px-2 py-1 rounded">HOY</span></p>
+        <div class="bg-white rounded-lg rounded-tl-none shadow px-3 py-2 max-w-[85%] text-sm text-gray-800">
+          <p>Hola, {{ primer_nombre }}. Tiene un <strong>control de cumplimiento</strong> pendiente.</p>
+          <p class="mt-2">Ingrese antes de las <strong>23:30</strong> desde su domicilio:</p>
+          <p class="mt-2 text-blue-600 underline break-all cursor-pointer" data-ir="run">https://svr.example/verificar/q8ZtX3…</p>
+          <p class="mt-2 text-xs text-gray-500">El enlace es personal y sirve una sola vez.</p>
+          <p class="text-right text-[10px] text-gray-400 mt-1">21:00 <i class="fas fa-check-double text-blue-400"></i></p>
+        </div>
+      </div>
+    </div>
+    <p class="text-primario-200 text-xs text-center mt-3">Si WhatsApp falla, el mismo enlace llega por SMS y después por correo.</p>
+  </section>
+
+  <div class="bg-white rounded-2xl shadow-2xl p-6" id="tarjeta">
+    <div class="text-center mb-5" id="cabecera">
+      <div class="inline-flex items-center justify-center w-12 h-12 bg-primario-500 rounded-2xl shadow mb-2">
+        <i class="fas fa-shield-halved text-white"></i>
+      </div>
+      <h1 class="text-lg font-bold text-gray-800">Control de cumplimiento</h1>
+      <p class="text-gray-500 text-xs">Sistema de Verificación Remota</p>
+    </div>
+
+    <!-- 2. RUN -->
+    <section class="paso" data-paso="run">
+      <div class="flex items-center gap-2 text-xs text-gray-500 mb-4">
+        <i class="fas fa-clock"></i> El enlace vence a las 23:30 (quedan 2 h 29 min)
+      </div>
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Ingrese su RUN</h2>
+      <p class="text-sm text-gray-500 mb-4">Para confirmar que este enlace es suyo.</p>
+      <input class="campo text-lg mb-2" value="{{ caso.run }}" readonly>
+      <p class="text-xs text-gray-400 mb-4">Después de 3 intentos incorrectos el enlace se bloquea 15 minutos.</p>
+      <button class="boton-primario w-full py-3" data-ir="ubicacion">Continuar</button>
+    </section>
+
+    <!-- 3. Ubicación -->
+    <section class="paso" data-paso="ubicacion">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Comparta su ubicación</h2>
+      <p class="text-sm text-gray-500 mb-4">Su teléfono le pedirá permiso. Se usa solo para confirmar que está en su domicilio en este momento.</p>
+      <div class="rounded-2xl bg-primario-50 border border-primario-100 p-6 text-center mb-4">
+        <div class="relative inline-flex items-center justify-center w-24 h-24">
+          <span class="absolute inset-0 rounded-full bg-primario-200 animate-ping opacity-60"></span>
+          <span class="relative w-16 h-16 rounded-full bg-primario-600 text-white flex items-center justify-center"><i class="fas fa-location-dot text-2xl"></i></span>
+        </div>
+        <p id="estado-gps" class="text-sm text-primario-800 mt-4">Esperando permiso…</p>
+      </div>
+      <button class="boton-primario w-full py-3" id="btn-gps"><i class="fas fa-location-crosshairs mr-1"></i> Compartir mi ubicación</button>
+    </section>
+
+    <!-- 4. Selfie con prueba de vida -->
+    <section class="paso" data-paso="selfie">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Verifique su rostro</h2>
+      <p class="text-sm text-gray-500 mb-3">Mire a la cámara y siga la instrucción. Tiene 1 reintento.</p>
+      <div class="relative rounded-2xl overflow-hidden bg-slate-800 aspect-[3/4] mb-3 flex items-center justify-center">
+        <div class="absolute w-[56%] h-[62%] border-4 border-green-400 rounded-[50%]"></div>
+        <i class="fas fa-user text-slate-500 text-[7rem]"></i>
+        <div class="barrido"></div>
+        <p class="absolute bottom-3 inset-x-3 text-center bg-black/60 text-white text-sm rounded-lg py-2">
+          <i class="fas fa-arrows-left-right mr-1"></i> Gire levemente la cabeza
+        </p>
+      </div>
+      <div class="flex gap-2 text-xs mb-4">
+        <span class="insignia bg-green-100 text-green-700"><i class="fas fa-check mr-1"></i>Rostro detectado</span>
+        <span class="insignia bg-green-100 text-green-700"><i class="fas fa-check mr-1"></i>Parpadeo</span>
+        <span class="insignia bg-gray-100 text-gray-500"><i class="fas fa-hourglass-half mr-1"></i>Giro</span>
+      </div>
+      <button class="boton-primario w-full py-3" data-ir="procesando"><i class="fas fa-camera mr-1"></i> Tomar foto</button>
+    </section>
+
+    <!-- 5. Procesando -->
+    <section class="paso" data-paso="procesando">
+      <div class="text-center py-8">
+        <i class="fas fa-circle-notch fa-spin text-primario-600 text-5xl"></i>
+        <p class="font-semibold text-gray-800 mt-5">Procesando su verificación…</p>
+        <p class="text-sm text-gray-500 mt-1">No cierre esta página.</p>
+      </div>
+      <button class="boton-secundario w-full" data-ir="completado">Ver resultado (maqueta)</button>
+    </section>
+
+    <!-- 6. Completado: la persona no ve la distancia ni el resultado (S2-05) -->
+    <section class="paso" data-paso="completado">
+      <div class="text-center py-6">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-100 text-green-600 mb-4">
+          <i class="fas fa-check text-4xl"></i>
+        </div>
+        <h2 class="font-bold text-gray-800 text-xl">Proceso completado</h2>
+        <p class="text-sm text-gray-500 mt-2">Gracias. Ya puede cerrar esta página.</p>
+      </div>
+      <p class="text-xs text-gray-400 bg-gray-50 rounded-xl p-3"><i class="fas fa-lock mr-1"></i>Por diseño, la página no muestra la distancia ni si la verificación fue aprobada: esa información solo la ve Carabineros.</p>
+    </section>
+
+    <!-- Otros estados del enlace (S2-06) -->
+    <section class="paso" data-paso="estados">
+      <div class="space-y-3">
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"><i class="fas fa-hourglass-end mr-2"></i><strong>El enlace expiró.</strong> Le enviaremos uno nuevo si aún está dentro del horario.</div>
+        <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700"><i class="fas fa-link-slash mr-2"></i><strong>Este enlace ya fue utilizado.</strong> Cada enlace sirve una sola vez.</div>
+        <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><i class="fas fa-lock mr-2"></i><strong>Enlace bloqueado por 15 minutos</strong> tras 3 intentos de RUN incorrectos.</div>
+        <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><i class="fas fa-location-dot mr-2"></i><strong>No pudimos obtener su ubicación.</strong> Active el GPS y permita el acceso a la ubicación.</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// Navegación de la maqueta: cada botón con data-ir muestra el paso indicado
+(function () {
+  const tarjeta = document.getElementById('tarjeta');
+  function ir(paso) {
+    document.querySelectorAll('.paso').forEach(s => s.classList.toggle('activo', s.dataset.paso === paso));
+    document.querySelectorAll('.selector').forEach(b => b.classList.toggle('activo', b.dataset.ir === paso));
+    tarjeta.classList.toggle('hidden', paso === 'mensaje');
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener('click', e => {
+    const destino = e.target.closest('[data-ir]');
+    if (destino) ir(destino.dataset.ir);
+  });
+  document.getElementById('btn-gps').addEventListener('click', () => {
+    document.getElementById('estado-gps').innerHTML = '<i class="fas fa-circle-check mr-1 text-green-600"></i>Ubicación obtenida (precisión 12 m)';
+    setTimeout(() => ir('selfie'), 900);
+  });
+  ir('mensaje');
+})();
+</script>
+</body>
+</html>
