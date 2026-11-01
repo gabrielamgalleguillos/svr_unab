@@ -1,0 +1,24 @@
+{% extends "maquetas/_base.html" %}
+
+{% block maqueta %}
+<div class="bg-white rounded-xl shadow-sm p-6 max-w-xl mx-auto space-y-5 text-center">
+  <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-link mr-2 text-primario-600"></i>Enlace de enrolamiento</h2>
+  <p class="text-sm text-gray-600">Para <b>{{ persona.nombre }}</b> · válido por 24 horas y para un solo enrolamiento.</p>
+
+  <div class="inline-block p-3 border rounded-xl bg-white">{{ qr|safe }}</div>
+
+  <div class="flex gap-2">
+    <input class="campo font-mono text-xs" value="{{ url }}" readonly>
+    <button type="button" class="boton-primario whitespace-nowrap" onclick="this.innerHTML='<i class=&quot;fas fa-check mr-1&quot;></i> Copiado'"><i class="fas fa-copy mr-1"></i> Copiar</button>
+  </div>
+
+  <p class="text-xs text-gray-500 text-left">
+    <i class="fas fa-circle-info mr-1"></i> Por seguridad el enlace se muestra solo esta vez: el sistema guarda únicamente su huella (hash). Si se pierde, se genera uno nuevo y el anterior deja de funcionar. En el Sprint 2 el envío se hará por WhatsApp, SMS o correo.
+  </p>
+
+  <div class="flex gap-2 justify-center">
+    <a href="{% url 'maquetas:ficha' %}" class="boton-secundario inline-block">Volver a la ficha</a>
+    <a href="{% url 'maquetas:enrolamiento' %}" target="_blank" class="boton-primario inline-block"><i class="fas fa-mobile-screen mr-1"></i> Ver lo que ve la persona</a>
+  </div>
+</div>
+{% endblock %}

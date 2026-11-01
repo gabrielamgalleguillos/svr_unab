@@ -1,0 +1,151 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Enrolamiento (maqueta) – SVR</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="{% static 'js/tailwind.config.js' %}"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{% static 'css/svr.css' %}">
+<style>
+  .paso { display: none; }
+  .paso.activo { display: block; }
+  .selector.activo { background: #fff; color: #312e81; }
+  @keyframes barrido { from { top: 10%; } to { top: 85%; } }
+  .barrido { position: absolute; left: 22%; right: 22%; height: 2px; background: #a5b4fc; animation: barrido 1.6s ease-in-out infinite alternate; }
+</style>
+</head>
+<body class="bg-gradient-to-br from-primario-900 to-slate-800 min-h-screen p-4">
+
+<div class="max-w-md mx-auto pt-2 pb-10">
+  <div class="bg-amber-100 text-amber-800 text-xs rounded-xl px-3 py-2 mb-3 flex items-center gap-2">
+    <i class="fas fa-flask"></i> Maqueta del Sprint 1 (S1-05, S1-09): reproduce el enrolamiento que ya funciona, sin cámara real.
+  </div>
+  <div class="flex flex-wrap gap-1 mb-5 text-xs">
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="consentimiento">1 · Consentimiento</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="run">2 · RUN</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="cedula">3 · Cédula</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="selfie">4 · Selfie</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="procesando">5 · Procesando</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="final">6 · Recibido</button>
+    <button class="selector px-2 py-1 rounded-full text-primario-200 border border-primario-400" data-ir="estados">Otros estados</button>
+  </div>
+
+  <div class="text-center mb-5">
+    <div class="inline-flex items-center justify-center w-12 h-12 bg-primario-500 rounded-2xl shadow mb-2">
+      <i class="fas fa-shield-halved text-white"></i>
+    </div>
+    <h1 class="text-lg font-bold text-white">Enrolamiento</h1>
+    <p class="text-primario-300 text-xs">Sistema de Verificación Remota</p>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-2xl p-6">
+    <!-- 1. Consentimiento informado (S1-09): sin aceptarlo no se activa la cámara -->
+    <section class="paso" data-paso="consentimiento">
+      <div class="max-h-72 overflow-y-auto border rounded-xl p-4 mb-4">{% include "biometria/consentimiento_texto.html" with version="1.0" %}</div>
+      <label class="flex items-start gap-2 text-sm text-gray-700 mb-4">
+        <input type="checkbox" id="acepto" class="mt-1 accent-primario-600">
+        <span>Leí la información y acepto el tratamiento de mis datos biométricos.</span>
+      </label>
+      <button id="btn-consentimiento" class="boton-primario w-full py-3" data-ir="run" disabled>Continuar</button>
+    </section>
+
+    <!-- 2. RUN -->
+    <section class="paso" data-paso="run">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Ingrese su RUN</h2>
+      <p class="text-sm text-gray-500 mb-4">Para confirmar que este enlace es suyo.</p>
+      <input class="campo text-lg mb-4" value="{{ persona.run }}" readonly>
+      <button class="boton-primario w-full py-3" data-ir="cedula">Continuar</button>
+    </section>
+
+    <!-- 3. Cédula (lado de la foto), con captura en vivo -->
+    <section class="paso" data-paso="cedula">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Foto de su cédula (lado de la foto)</h2>
+      <p class="text-sm text-gray-500 mb-3">Ponga la cédula sobre una mesa lisa, de preferencia de color oscuro, y encuádrela dentro del marco. La foto se toma sola.</p>
+      <div class="relative rounded-2xl overflow-hidden bg-slate-800 aspect-[4/3] mb-3 flex items-center justify-center">
+        <div class="absolute inset-[12%_8%] border-4 border-green-400 rounded-xl" style="box-shadow: 0 0 0 9999px rgba(0,0,0,0.45)"></div>
+        <div class="relative w-[78%] aspect-[1.58] rounded-lg bg-sky-100 flex items-center gap-3 p-3">
+          <div class="w-1/3 h-full rounded bg-slate-300 flex items-center justify-center"><i class="fas fa-user text-slate-500 text-3xl"></i></div>
+          <div class="flex-1 space-y-2"><div class="h-2 bg-slate-300 rounded"></div><div class="h-2 bg-slate-300 rounded w-3/4"></div><div class="h-2 bg-slate-300 rounded w-1/2"></div></div>
+        </div>
+      </div>
+      <p class="text-center font-semibold text-green-700 mb-3"><i class="fas fa-check mr-1"></i>Cédula detectada, no la mueva…</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="boton-secundario py-3">Repetir</button>
+        <button class="boton-primario py-3" data-ir="selfie">Usar esta foto</button>
+      </div>
+    </section>
+
+    <!-- 4. Selfie con prueba de vida -->
+    <section class="paso" data-paso="selfie">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Foto de su rostro</h2>
+      <p class="text-sm text-gray-500 mb-3">Ubíquese en un lugar con buena luz, sin lentes de sol ni gorro.</p>
+      <div class="relative rounded-2xl overflow-hidden bg-slate-800 aspect-[3/4] mb-3 flex items-center justify-center">
+        <div class="absolute w-[56%] h-[62%] border-4 border-green-400 rounded-[50%]"></div>
+        <i class="fas fa-user text-slate-500 text-[7rem]"></i>
+        <div class="barrido"></div>
+        <p class="absolute bottom-3 inset-x-3 text-center bg-black/60 text-white text-sm rounded-lg py-2">
+          <i class="fas fa-eye mr-1"></i> Parpadee una vez
+        </p>
+      </div>
+      <div class="flex justify-center gap-2 mb-4 text-xs">
+        <span class="insignia bg-green-100 text-green-700"><i class="fas fa-check mr-1"></i>Rostro centrado</span>
+        <span class="insignia bg-gray-100 text-gray-500"><i class="fas fa-hourglass-half mr-1"></i>Parpadeo</span>
+        <span class="insignia bg-gray-100 text-gray-500">Giro</span>
+      </div>
+      <button class="boton-primario w-full py-3" data-ir="procesando"><i class="fas fa-camera mr-1"></i> Tomar la foto</button>
+    </section>
+
+    <!-- 5. Procesando: la comparación 1:1 se hace en el servidor (S1-06) -->
+    <section class="paso" data-paso="procesando">
+      <div class="text-center py-8">
+        <i class="fas fa-circle-notch fa-spin text-primario-600 text-4xl mb-4"></i>
+        <p class="font-semibold text-gray-700">Procesando…</p>
+        <p class="text-sm text-gray-500">Puede tardar algunos segundos. No cierre esta página.</p>
+      </div>
+      <button class="boton-secundario w-full" data-ir="final">Ver resultado (maqueta)</button>
+    </section>
+
+    <!-- 6. Fin: la persona no ve el puntaje de la comparación -->
+    <section class="paso" data-paso="final">
+      <div class="text-center py-6">
+        <i class="fas fa-circle-check text-primario-600 text-5xl mb-4"></i>
+        <p class="font-semibold text-gray-800 text-lg">Enrolamiento recibido</p>
+        <p class="text-sm text-gray-500 mt-1">Gracias. Ya puede cerrar esta página.</p>
+      </div>
+      <p class="text-xs text-gray-400 bg-gray-50 rounded-xl p-3"><i class="fas fa-lock mr-1"></i>El resultado de la comparación facial no se muestra aquí: solo lo ve el administrador de casos en la ficha.</p>
+    </section>
+
+    <!-- Otros estados del enlace -->
+    <section class="paso" data-paso="estados">
+      <div class="space-y-3">
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"><i class="fas fa-hourglass-end mr-2"></i><strong>El enlace expiró.</strong> Solicite uno nuevo a Carabineros.</div>
+        <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700"><i class="fas fa-link-slash mr-2"></i><strong>Este enlace ya fue utilizado.</strong> Cada enlace sirve para un solo enrolamiento.</div>
+        <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><i class="fas fa-id-card mr-2"></i><strong>El RUN no corresponde a este enlace.</strong> Revise el número e inténtelo de nuevo.</div>
+        <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><i class="fas fa-camera mr-2"></i><strong>No pudimos abrir la cámara.</strong> Permita el acceso a la cámara o use el botón para tomar la foto con la cámara del teléfono.</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// Navegación de la maqueta: cada botón con data-ir muestra el paso indicado
+(function () {
+  function ir(paso) {
+    document.querySelectorAll('.paso').forEach(s => s.classList.toggle('activo', s.dataset.paso === paso));
+    document.querySelectorAll('.selector').forEach(b => b.classList.toggle('activo', b.dataset.ir === paso));
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener('click', e => {
+    const destino = e.target.closest('[data-ir]');
+    if (destino && !destino.disabled) ir(destino.dataset.ir);
+  });
+  document.getElementById('acepto').addEventListener('change', e => {
+    document.getElementById('btn-consentimiento').disabled = !e.target.checked;
+  });
+  ir(location.hash.slice(1) || 'consentimiento');  // p. ej. #selfie abre directo ese paso
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{% extends "maquetas/_base.html" %}
+
+{% block maqueta %}
+<div class="flex items-center justify-between flex-wrap gap-3">
+  <h2 class="font-bold text-gray-800 text-xl"><i class="fas fa-users mr-2 text-primario-600"></i>Personas controladas</h2>
+  <div class="flex gap-2">
+    <a href="{% url 'maquetas:importar' %}" class="boton-secundario"><i class="fas fa-file-csv mr-1"></i> Cargar CSV</a>
+    <a href="{% url 'maquetas:persona_nueva' %}" class="boton-primario"><i class="fas fa-user-plus mr-1"></i> Agregar</a>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+  <div class="relative md:col-span-2">
+    <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+    <input type="search" placeholder="Buscar por RUN o nombre" class="campo pl-9">
+  </div>
+  <select class="campo"><option>Todos los estados (sin bajas)</option><option>Pendiente de enrolamiento</option><option>Activa</option><option>En revisión manual</option><option>Dada de baja</option></select>
+  <select class="campo"><option>Todas las penas</option><option>Reclusión nocturna</option><option>Remisión condicional</option></select>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Nombre</th>
+          <th class="px-4 py-3 text-left">RUN</th>
+          <th class="px-4 py-3 text-left">Pena</th>
+          <th class="px-4 py-3 text-center">Horario de control</th>
+          <th class="px-4 py-3 text-center">Estado</th>
+          <th class="px-4 py-3 text-center">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for p in personas %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3">
+            <p class="font-medium">{{ p.nombre }}</p>
+            <p class="text-xs text-gray-400 truncate max-w-xs">{{ p.direccion }}, {{ p.comuna }}</p>
+          </td>
+          <td class="px-4 py-3 font-mono text-gray-600">{{ p.run }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ p.tipo_pena }}</td>
+          <td class="px-4 py-3 text-center text-gray-600">{{ p.inicio }} – {{ p.fin }}</td>
+          <td class="px-4 py-3 text-center">{% include "maquetas/_estado_persona.html" with estado=p.estado %}</td>
+          <td class="px-4 py-3">
+            <div class="flex justify-center gap-1">
+              <a href="{% url 'maquetas:ficha' %}" title="Ver ficha" class="bg-primario-600 hover:bg-primario-700 text-white text-xs px-2 py-1.5 rounded-lg transition"><i class="fas fa-eye"></i></a>
+              <a href="{% url 'maquetas:persona_nueva' %}" title="Editar" class="bg-amber-500 hover:bg-amber-600 text-white text-xs px-2 py-1.5 rounded-lg transition"><i class="fas fa-pen"></i></a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="px-4 py-3 border-t text-sm text-gray-500">Página 1 de 1 · {{ personas|length }} personas</div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "maquetas/_base.html" %}
+
+{% block maqueta %}
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-shoe-prints mr-2 text-primario-600"></i>Registro de accesos</h2>
+      <p class="text-xs text-gray-500">Cada solicitud a las vistas del SVR, con sesión o con enlace de un solo uso. Hoy, 27/10/2026.</p>
+    </div>
+    <div class="flex gap-2">
+      <input type="search" class="campo w-56" placeholder="Usuario, token o IP">
+      <select class="campo w-40"><option>Todos los códigos</option><option>Solo 403</option></select>
+    </div>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Hora</th>
+          <th class="px-4 py-3 text-left">Usuario o token</th>
+          <th class="px-4 py-3 text-left">Solicitud</th>
+          <th class="px-4 py-3 text-left">IP</th>
+          <th class="px-4 py-3 text-left">Dispositivo</th>
+          <th class="px-4 py-3 text-left">Navegador</th>
+          <th class="px-4 py-3 text-center">Código</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for hora, quien, solicitud, ip, dispositivo, navegador, codigo in accesos %}
+        <tr class="hover:bg-gray-50 {% if codigo == 403 %}bg-red-50/50{% endif %}">
+          <td class="px-4 py-3 font-mono text-gray-600">{{ hora }}</td>
+          <td class="px-4 py-3">{{ quien }}</td>
+          <td class="px-4 py-3 font-mono text-xs text-gray-600">{{ solicitud }}</td>
+          <td class="px-4 py-3 font-mono text-gray-600">{{ ip }}</td>
+          <td class="px-4 py-3 text-gray-600"><i class="fas {% if dispositivo == 'Celular' %}fa-mobile-screen{% else %}fa-desktop{% endif %} mr-1 text-gray-400"></i>{{ dispositivo }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ navegador }}</td>
+          <td class="px-4 py-3 text-center">
+            {% if codigo == 403 %}<span class="insignia bg-red-100 text-red-700">403 · Sin permiso</span>
+            {% else %}<span class="insignia bg-gray-100 text-gray-600">{{ codigo }}</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-xs text-gray-500"><i class="fas fa-circle-info mr-1"></i>El 403 corresponde a un funcionario de terreno que intentó abrir una imagen biométrica: solo el administrador de casos puede verlas (S1-08).</p>
+{% endblock %}

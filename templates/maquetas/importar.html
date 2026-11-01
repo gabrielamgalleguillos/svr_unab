@@ -1,0 +1,42 @@
+{% extends "maquetas/_base.html" %}
+
+{% block maqueta %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-file-csv mr-2 text-primario-600"></i>Carga masiva por CSV</h2>
+    <p class="text-sm text-gray-500">Hasta 500 filas por archivo. Las direcciones se ubican de a una por segundo, en segundo plano.</p>
+    <label class="block border-2 border-dashed border-gray-300 rounded-xl p-6 text-center text-sm text-gray-500 cursor-pointer hover:bg-gray-50">
+      <i class="fas fa-cloud-arrow-up text-3xl text-gray-400 mb-2 block"></i>
+      Arrastre el archivo aquí o haga clic para elegirlo
+    </label>
+    <button class="boton-primario w-full"><i class="fas fa-upload mr-1"></i> Cargar</button>
+    <a class="text-sm text-primario-700 hover:underline block"><i class="fas fa-download mr-1"></i>Descargar plantilla</a>
+    <p class="text-xs text-gray-400">Columnas: run, nombres, apellidos, telefono, email, tipo_pena, hora_inicio, hora_fin, fecha_inicio, fecha_fin, canal, direccion, comuna, region, radio.</p>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm p-6 lg:col-span-2 space-y-5">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <h3 class="font-semibold text-gray-700"><i class="fas fa-list-check mr-2 text-primario-600"></i>{{ lote.archivo }}</h3>
+      <span class="insignia bg-green-100 text-green-700"><i class="fas fa-check mr-1"></i>Terminado</span>
+    </div>
+    <div class="w-full bg-gray-100 rounded-full h-3"><div class="bg-primario-600 h-3 rounded-full" style="width: 100%"></div></div>
+    <div class="grid grid-cols-3 gap-3 text-center">
+      <div class="rounded-xl bg-gray-50 p-3"><p class="text-xs text-gray-500">Filas</p><p class="text-2xl font-bold text-gray-800">{{ lote.total }}</p></div>
+      <div class="rounded-xl bg-green-50 p-3"><p class="text-xs text-gray-500">Aceptadas</p><p class="text-2xl font-bold text-green-600">{{ lote.aceptadas }}</p></div>
+      <div class="rounded-xl bg-red-50 p-3"><p class="text-xs text-gray-500">Rechazadas</p><p class="text-2xl font-bold text-red-600">{{ lote.rechazadas }}</p></div>
+    </div>
+    <p class="text-xs text-gray-500">Duración: {{ lote.duracion }}.</p>
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr><th class="px-3 py-2 text-left">Fila</th><th class="px-3 py-2 text-left">RUN</th><th class="px-3 py-2 text-left">Motivo del rechazo</th></tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for fila, run, motivo in rechazos %}
+        <tr><td class="px-3 py-2">{{ fila }}</td><td class="px-3 py-2 font-mono">{{ run }}</td><td class="px-3 py-2 text-red-700">{{ motivo }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <a href="{% url 'maquetas:personas' %}" class="boton-secundario inline-block">Ver personas</a>
+  </div>
+</div>
+{% endblock %}

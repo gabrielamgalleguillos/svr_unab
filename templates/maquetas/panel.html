@@ -1,0 +1,56 @@
+{% extends "maquetas/_base.html" %}
+
+{% block maqueta %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-primario-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Personas</p>
+    <p class="text-3xl font-bold text-primario-700">{{ total }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-green-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Enroladas</p>
+    <p class="text-3xl font-bold text-green-600">{{ enroladas }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-blue-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Verificados hoy</p>
+    <p class="text-3xl font-bold text-blue-600">{{ verificados }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-red-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Alertas hoy</p>
+    <p class="text-3xl font-bold text-red-600">{{ alertas }}</p>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b flex items-center justify-between">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-users mr-2 text-primario-600"></i>Personas controladas</h2>
+    <a href="{% url 'maquetas:personas' %}" class="text-sm text-primario-700 hover:underline">Ver todas</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Nombre</th>
+          <th class="px-4 py-3 text-left">RUN</th>
+          <th class="px-4 py-3 text-left">Pena</th>
+          <th class="px-4 py-3 text-center">Horario de control</th>
+          <th class="px-4 py-3 text-center">Estado</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for p in personas %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3">
+            <p class="font-medium">{{ p.nombre }}</p>
+            <p class="text-xs text-gray-400 truncate max-w-xs">{{ p.direccion }}, {{ p.comuna }}</p>
+          </td>
+          <td class="px-4 py-3 font-mono text-gray-600">{{ p.run }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ p.tipo_pena }}</td>
+          <td class="px-4 py-3 text-center text-gray-600">{{ p.inicio }} – {{ p.fin }}</td>
+          <td class="px-4 py-3 text-center">{% include "maquetas/_estado_persona.html" with estado=p.estado %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

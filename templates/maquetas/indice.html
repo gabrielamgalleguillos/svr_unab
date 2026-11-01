@@ -3,23 +3,22 @@
 
 {% block contenido %}
 <div>
-  <h2 class="font-bold text-gray-800 text-xl">Maquetas de los Sprints 2 y 3</h2>
-  <p class="text-sm text-gray-500">Pantallas navegables con datos ficticios. Las del Sprint 0 y 1 (personas y enrolamiento) ya son funcionales.</p>
+  <h2 class="font-bold text-gray-800 text-xl">Maquetas de los Sprints 0 a 3</h2>
+  <p class="text-sm text-gray-500">Pantallas navegables con datos ficticios. Las de los Sprints 0 y 1 reproducen pantallas que ya funcionan; las de los Sprints 2 y 3 muestran cómo se verán.</p>
 </div>
 
-{% regroup pantallas by 0 as grupos %}
-{% for grupo in grupos %}
+{% for sprint, titulo_sprint, icono_sprint, borde, color, lista in grupos %}
 <section class="space-y-3">
   <h3 class="font-semibold text-gray-700">
-    {% if grupo.grouper == "Sprint 2" %}<i class="fas fa-mobile-screen mr-2 text-blue-600"></i>Sprint 2 · Verificación y notificación (OE1 y OE2)
-    {% else %}<i class="fas fa-ranking-star mr-2 text-amber-600"></i>Sprint 3 · Priorización y fiscalización (OE3){% endif %}
+    <i class="fas {{ icono_sprint }} mr-2 {{ color }}"></i>{{ sprint }} · {{ titulo_sprint }}
+    {% if sprint == "Sprint 0" or sprint == "Sprint 1" %}<span class="insignia bg-green-100 text-green-700 ml-2"><i class="fas fa-check mr-1"></i>Construido</span>{% endif %}
   </h3>
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-    {% for sprint, nombre, titulo, icono, descripcion, historias in grupo.list %}
-    <a href="{% url 'maquetas:'|add:nombre %}" {% if nombre == "verificacion" %}target="_blank"{% endif %}
-       class="bg-white rounded-xl shadow-sm p-5 border-t-4 {% if sprint == 'Sprint 2' %}border-blue-500{% else %}border-amber-500{% endif %} hover:shadow-md transition block">
-      <i class="fas {{ icono }} text-2xl {% if sprint == 'Sprint 2' %}text-blue-600{% else %}text-amber-600{% endif %}"></i>
-      <p class="font-semibold text-gray-800 mt-3">{{ titulo }}</p>
+    {% for _, nombre, titulo, icono, descripcion, historias in lista %}
+    <a href="{% url 'maquetas:'|add:nombre %}" {% if nombre in publicas %}target="_blank"{% endif %}
+       class="bg-white rounded-xl shadow-sm p-5 border-t-4 {{ borde }} hover:shadow-md transition block">
+      <i class="fas {{ icono }} text-2xl {{ color }}"></i>
+      <p class="font-semibold text-gray-800 mt-3">{{ titulo }}{% if nombre in publicas %} <i class="fas fa-up-right-from-square text-xs text-gray-400 ml-1"></i>{% endif %}</p>
       <p class="text-sm text-gray-500 mt-1">{{ descripcion }}</p>
       <p class="text-xs text-gray-400 mt-3 font-mono">{{ historias }}</p>
     </a>

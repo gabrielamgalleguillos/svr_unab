@@ -1,4 +1,4 @@
-"""Datos ficticios para las maquetas de los Sprints 2 y 3.
+"""Datos ficticios para las maquetas de los Sprints 0 a 3.
 
 No corresponden a personas reales: los nombres, RUN, teléfonos y ubicaciones son inventados.
 Cuando se implementen los sprints, estas pantallas leerán InstanciaControl, Clasificacion,
@@ -104,3 +104,72 @@ ALERTAS_POR_TIPO = {
     "Fuera de la geocerca": 14, "No verificó a tiempo": 11, "Falla biométrica": 8,
     "GPS de baja precisión": 6, "Geocerca y biometría": 4, "Seguridad": 2,
 }
+
+
+# --- Sprints 0 y 1: personas, enrolamiento y accesos ----------------------------------
+
+TIPOS_PENA = {"RECLUSION_NOCTURNA": "Reclusión nocturna", "REMISION_CONDICIONAL": "Remisión condicional"}
+
+# id: dirección, tipo de pena, horario de control, estado, canal preferido
+_FICHAS = {
+    1: ("PASAJE LOS AROMOS 1450", "RECLUSION_NOCTURNA", "22:00", "06:00", "ACTIVA", "WhatsApp"),
+    2: ("AVENIDA LA FLORIDA 8820", "RECLUSION_NOCTURNA", "22:00", "06:00", "ACTIVA", "WhatsApp"),
+    3: ("CALLE LOS PIONEROS 233", "REMISION_CONDICIONAL", "20:00", "23:00", "ACTIVA", "SMS"),
+    4: ("PASAJE EL ROBLE 77", "RECLUSION_NOCTURNA", "22:00", "06:00", "ACTIVA", "WhatsApp"),
+    5: ("CALLE LAS CAMELIAS 5120", "RECLUSION_NOCTURNA", "22:00", "06:00", "REVISION_MANUAL", "WhatsApp"),
+    6: ("AVENIDA LAS TORRES 940", "REMISION_CONDICIONAL", "21:00", "23:30", "ACTIVA", "Correo electrónico"),
+    7: ("CALLE SUECIA 3301", "RECLUSION_NOCTURNA", "22:00", "06:00", "ACTIVA", "WhatsApp"),
+    8: ("CALLE SAN DIEGO 1180", "REMISION_CONDICIONAL", "20:00", "23:00", "PENDIENTE_ENROLAMIENTO", "SMS"),
+    9: ("PASAJE LOS ESPINOS 615", "RECLUSION_NOCTURNA", "22:00", "06:00", "ACTIVA", "WhatsApp"),
+    10: ("AVENIDA SAN PABLO 9050", "RECLUSION_NOCTURNA", "22:00", "06:00", "PENDIENTE_ENROLAMIENTO", "WhatsApp"),
+    11: ("CALLE VICUÑA MACKENNA 7400", "REMISION_CONDICIONAL", "21:00", "23:30", "BAJA", "SMS"),
+    12: ("PASAJE LAS ACACIAS 128", "RECLUSION_NOCTURNA", "22:00", "06:00", "ACTIVA", "WhatsApp"),
+}
+
+
+def personas():
+    lista = []
+    for (id_, nombre, run, comuna, lat, lon, radio, *_) in _CASOS:
+        direccion, tipo, inicio, fin, estado, canal = _FICHAS[id_]
+        lista.append({
+            "id": id_, "nombre": nombre, "run": run, "comuna": comuna, "lat": lat, "lon": lon,
+            "radio": radio, "direccion": direccion, "tipo_pena": TIPOS_PENA[tipo],
+            "inicio": inicio, "fin": fin, "estado": estado, "canal": canal,
+            "telefono": f"+569 {5000 + id_ * 37} {1000 + id_ * 113}",
+        })
+    return lista
+
+
+# Comparaciones 1:1 de la selfie con la cédula (S1-06) del enrolamiento en revisión manual:
+# fecha, distancia, umbral, anti-suplantación (None = no evaluada), coincide, observación
+COMPARACIONES = [
+    ("27/10 19:42:08", 0.712, 0.68, 0.94, False, "Cédula con reflejo sobre la foto"),
+    ("27/10 19:44:31", 0.695, 0.68, 0.91, False, "Distancia sobre el umbral por poco"),
+]
+
+MOVIMIENTOS = [
+    ("27/10/2026 19:47", "Enrolamiento enviado a revisión manual", "Sistema", "2 comparaciones fallidas"),
+    ("27/10/2026 18:05", "Enlace de enrolamiento generado", "admin.casos@svr.test", "Válido por 24 horas"),
+    ("26/10/2026 10:22", "Edición", "admin.casos@svr.test", "Campos: telefono, hora_fin_control"),
+    ("24/10/2026 16:10", "Alta por CSV", "admin.casos@svr.test", "Lote personas_octubre.csv, fila 5"),
+]
+
+# Resultado de un lote de carga masiva (S1-02): fila, RUN, motivo del rechazo
+LOTE = {"archivo": "personas_octubre.csv", "total": 14, "aceptadas": 12, "rechazadas": 2,
+        "duracion": "16 s (1 dirección por segundo)"}
+RECHAZOS = [
+    (7, "11.111.111-2", "RUN inválido: el dígito verificador no corresponde"),
+    (13, "16.666.666-6", "RUN duplicado: la persona ya está registrada"),
+]
+
+# Registro de accesos (S0-07): hora, usuario o token, método y ruta, IP, dispositivo, navegador, código
+ACCESOS = [
+    ("21:14:05", "Token ···q8Zt", "POST /verificar/…/selfie/", "10.0.12.45", "Celular", "Chrome 131 · Android 14", 200),
+    ("21:13:51", "Token ···q8Zt", "GET /verificar/…/", "10.0.12.45", "Celular", "Chrome 131 · Android 14", 200),
+    ("19:47:12", "admin.casos@svr.test", "GET /personas/5/", "192.168.1.20", "Computador", "Edge 130 · Windows 11", 200),
+    ("19:46:58", "admin.casos@svr.test", "GET /biometria/imagen/31/", "192.168.1.20", "Computador", "Edge 130 · Windows 11", 200),
+    ("19:30:02", "carabinero@svr.test", "GET /biometria/imagen/31/", "192.168.1.34", "Computador", "Chrome 131 · Windows 11", 403),
+    ("19:29:40", "carabinero@svr.test", "POST /ingresar/", "192.168.1.34", "Computador", "Chrome 131 · Windows 11", 302),
+    ("18:05:17", "admin.casos@svr.test", "POST /biometria/personas/5/enlace/", "192.168.1.20", "Computador", "Edge 130 · Windows 11", 200),
+    ("18:01:09", "Sin sesión", "POST /ingresar/", "192.168.1.77", "Computador", "Firefox 132 · Ubuntu", 200),
+]

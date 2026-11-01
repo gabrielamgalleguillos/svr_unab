@@ -1,15 +1,37 @@
-"""Maquetas navegables de los Sprints 2 y 3, con datos ficticios.
+"""Maquetas navegables de los Sprints 0 a 3, con datos ficticios.
 
-Solo muestran cómo se verán las pantallas: no leen ni escriben en la base de datos y ningún
-botón ejecuta acciones reales. Se reemplazarán por las vistas definitivas en cada sprint.
+No leen ni escriben en la base de datos y ningún botón ejecuta acciones reales. Las de los
+Sprints 0 y 1 reproducen pantallas que ya funcionan, para mostrarlas sin datos de personas;
+las de los Sprints 2 y 3 muestran cómo se verán y se reemplazarán en cada sprint.
 """
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
+
+from apps.biometria.views import _qr_svg
 
 from . import datos
 
 PANTALLAS = [
     # (sprint, nombre de la URL, título, ícono, descripción, historias del backlog)
+    ("Sprint 0", "ingreso", "Inicio de sesión", "fa-right-to-bracket",
+     "Acceso con correo y contraseña; las cuentas las crea el administrador.", "S0-06, S0-07"),
+    ("Sprint 0", "panel", "Panel de control", "fa-gauge",
+     "Resumen de personas, enroladas, verificados y alertas del día.", "S0-05, S0-06"),
+    ("Sprint 0", "accesos", "Registro de accesos", "fa-shoe-prints",
+     "Quién entró, desde qué IP, dispositivo y navegador, y con qué resultado.", "S0-07"),
+    ("Sprint 1", "personas", "Personas controladas", "fa-users",
+     "Listado con búsqueda por RUN o nombre y filtros por estado y pena.", "S1-01, S1-04"),
+    ("Sprint 1", "persona_nueva", "Agregar persona", "fa-user-plus",
+     "Alta con RUN validado y domicilio ajustable en el mapa con su geocerca.", "S1-01, S1-03"),
+    ("Sprint 1", "importar", "Carga masiva por CSV", "fa-file-csv",
+     "Varias personas a la vez, con el informe de filas aceptadas y rechazadas.", "S1-02"),
+    ("Sprint 1", "ficha", "Ficha de la persona", "fa-id-card",
+     "Datos, domicilio, comparaciones faciales, revisión manual, historial y baja.",
+     "S1-04, S1-06, S1-08, S1-10, S1-11"),
+    ("Sprint 1", "enlace", "Enlace de enrolamiento", "fa-qrcode",
+     "Enlace de un solo uso, con código QR, que se entrega a la persona.", "S1-05"),
+    ("Sprint 1", "enrolamiento", "Enrolamiento desde el celular", "fa-id-badge",
+     "Consentimiento, RUN, foto de la cédula y selfie con prueba de vida.", "S1-05, S1-09"),
     ("Sprint 2", "verificacion", "Verificación desde el celular", "fa-mobile-screen",
      "Lo que ve la persona: mensaje con el enlace, RUN, ubicación, selfie y «Proceso completado».",
      "S2-02 a S2-06"),
@@ -30,16 +52,99 @@ PANTALLAS = [
      "Cumplimiento diario, alertas por tipo y reducción de visitas a cumplidores (OE3).", "S3-05"),
 ]
 
+# Pantallas que se abren sin sesión y a pantalla completa (en otra pestaña desde el índice)
+PUBLICAS = ["ingreso", "enrolamiento", "verificacion"]
+
+SPRINTS = {
+    # sprint: (título, ícono, clase del borde, clase del ícono)
+    "Sprint 0": ("Ambiente base y acceso", "fa-server", "border-slate-500", "text-slate-600"),
+    "Sprint 1": ("Personas y enrolamiento biométrico (OE1)", "fa-id-badge", "border-emerald-500",
+                 "text-emerald-600"),
+    "Sprint 2": ("Verificación y notificación (OE1 y OE2)", "fa-mobile-screen", "border-blue-500",
+                 "text-blue-600"),
+    "Sprint 3": ("Priorización y fiscalización (OE3)", "fa-ranking-star", "border-amber-500",
+                 "text-amber-600"),
+}
+
 
 def _contexto(pantalla, **extra):
     actual = next(p for p in PANTALLAS if p[1] == pantalla)
-    return {"pantallas": PANTALLAS, "actual": actual, **extra}
+    return {"pantallas": PANTALLAS, "publicas": PUBLICAS, "actual": actual,
+            "construida": actual[0] in ("Sprint 0", "Sprint 1"), **extra}
 
 
 @login_required
 def indice(request):
-    return render(request, "maquetas/indice.html", {"pantallas": PANTALLAS})
+    grupos = [(sprint, *SPRINTS[sprint], [p for p in PANTALLAS if p[0] == sprint])
+              for sprint in SPRINTS]
+    return render(request, "maquetas/indice.html", {"grupos": grupos, "publicas": PUBLICAS})
 
+
+# --- Sprint 0 ------------------------------------------------------------------------
+
+def ingreso(request):
+    """Pública, como el login real; el botón lleva al panel de la maqueta."""
+    return render(request, "maquetas/ingreso.html")
+
+
+@login_required
+def panel(request):
+    personas = [p for p in datos.personas() if p["estado"] != "BAJA"]
+    return render(request, "maquetas/panel.html", _contexto(
+        "panel", personas=personas, total=len(personas),
+        enroladas=sum(1 for p in personas if p["estado"] == "ACTIVA"),
+        verificados=sum(1 for c in datos.casos() if c["resultado"] == "VERIFICADO"),
+        alertas=sum(1 for c in datos.casos() if c["resultado"] != "VERIFICADO")))
+
+
+@login_required
+def accesos(request):
+    return render(request, "maquetas/accesos.html", _contexto("accesos", accesos=datos.ACCESOS))
+
+
+# --- Sprint 1 ------------------------------------------------------------------------
+
+@login_required
+def personas(request):
+    return render(request, "maquetas/personas.html", _contexto(
+        "personas", personas=[p for p in datos.personas() if p["estado"] != "BAJA"]))
+
+
+@login_required
+def persona_nueva(request):
+    return render(request, "maquetas/persona_nueva.html", _contexto("persona_nueva"))
+
+
+@login_required
+def importar(request):
+    return render(request, "maquetas/importar.html", _contexto(
+        "importar", lote=datos.LOTE, rechazos=datos.RECHAZOS))
+
+
+@login_required
+def ficha(request):
+    persona = next(p for p in datos.personas() if p["estado"] == "REVISION_MANUAL")
+    return render(request, "maquetas/ficha.html", _contexto(
+        "ficha", persona=persona, comparaciones=datos.COMPARACIONES,
+        movimientos=datos.MOVIMIENTOS,
+        mapa={"lat": persona["lat"], "lon": persona["lon"], "radio": persona["radio"]}))
+
+
+@login_required
+def enlace(request):
+    persona = next(p for p in datos.personas() if p["estado"] == "PENDIENTE_ENROLAMIENTO")
+    url = "https://svr.example/enrolamiento/Xk29fPq7Lm3rT8vYb1Nw/"
+    return render(request, "maquetas/enlace.html",
+                  _contexto("enlace", persona=persona, url=url, qr=_qr_svg(url)))
+
+
+def enrolamiento(request):
+    """Pública: la persona controlada no tiene cuenta."""
+    persona = next(p for p in datos.personas() if p["estado"] == "PENDIENTE_ENROLAMIENTO")
+    return render(request, "maquetas/enrolamiento.html", {"persona": persona})
+
+
+# --- Sprint 2 ------------------------------------------------------------------------
 
 def verificacion(request):
     """Pantalla pública (la persona controlada no tiene cuenta), igual que el enrolamiento."""
@@ -66,6 +171,8 @@ def envios(request):
         tasa=round(100 * entregadas / len(filas)),
         intentos=sum(len(f["intentos"]) for f in filas)))
 
+
+# --- Sprint 3 ------------------------------------------------------------------------
 
 @login_required
 def priorizado(request):

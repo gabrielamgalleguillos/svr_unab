@@ -1,0 +1,97 @@
+{% extends "maquetas/_base.html" %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
+{% block maqueta %}
+<div class="space-y-6">
+  <div class="flex items-center justify-between flex-wrap gap-3">
+    <h2 class="font-bold text-gray-800 text-xl"><i class="fas fa-user-pen mr-2 text-primario-600"></i>Agregar persona</h2>
+    <div class="flex gap-2">
+      <a href="{% url 'maquetas:personas' %}" class="boton-secundario">Cancelar</a>
+      <a href="{% url 'maquetas:ficha' %}" class="boton-primario"><i class="fas fa-floppy-disk mr-1"></i> Guardar</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+      <h3 class="font-semibold text-gray-700"><i class="fas fa-id-card mr-2 text-primario-600"></i>Datos personales y pena</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="etiqueta">RUN</label>
+          <input class="campo border-red-400" value="11.111.111-2">
+          <p class="error-campo">El dígito verificador no corresponde.</p>
+        </div>
+        <div>
+          <label class="etiqueta">Tipo de pena</label>
+          <select class="campo"><option>Reclusión nocturna</option><option>Remisión condicional</option></select>
+        </div>
+        <div><label class="etiqueta">Nombres</label><input class="campo" value="ROSA ELENA"></div>
+        <div><label class="etiqueta">Apellidos</label><input class="campo" value="FUENTES MORA"></div>
+        <div><label class="etiqueta">Inicio de la pena</label><input type="date" class="campo" value="2026-09-01"></div>
+        <div><label class="etiqueta">Término de la pena</label><input type="date" class="campo" value="2027-08-31"></div>
+        <div><label class="etiqueta">Inicio del control</label><input type="time" class="campo" value="22:00"></div>
+        <div><label class="etiqueta">Fin del control</label><input type="time" class="campo" value="06:00"></div>
+        <div>
+          <label class="etiqueta">Teléfono</label>
+          <div class="flex">
+            <span class="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-gray-300 bg-gray-50 text-gray-600 text-sm font-mono">+569</span>
+            <input class="campo rounded-l-none" value="5222 1678">
+          </div>
+        </div>
+        <div>
+          <label class="etiqueta">Canal preferido</label>
+          <select class="campo"><option>WhatsApp</option><option>SMS</option><option>Correo electrónico</option></select>
+        </div>
+        <div class="sm:col-span-2"><label class="etiqueta">Correo (opcional)</label><input class="campo" placeholder="persona@ejemplo.cl"></div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+      <h3 class="font-semibold text-gray-700"><i class="fas fa-house-flag mr-2 text-primario-600"></i>Domicilio y geocerca</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2 relative">
+          <label class="etiqueta">Dirección</label>
+          <input class="campo" value="AVENIDA LAS TORRES 9">
+          <ul class="absolute z-[1000] left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg text-sm" id="sugerencias">
+            <li class="px-3 py-2 hover:bg-primario-50 cursor-pointer">AVENIDA LAS TORRES 940, QUILICURA</li>
+            <li class="px-3 py-2 hover:bg-primario-50 cursor-pointer">AVENIDA LAS TORRES 95, PEÑALOLÉN</li>
+          </ul>
+        </div>
+        <div><label class="etiqueta">Comuna</label><input class="campo" value="QUILICURA"></div>
+        <div><label class="etiqueta">Región</label><input class="campo" value="METROPOLITANA"></div>
+      </div>
+      <button type="button" class="boton-secundario w-full"><i class="fas fa-location-crosshairs mr-1"></i> Ubicar dirección en el mapa</button>
+      <p class="text-xs text-amber-700"><i class="fas fa-triangle-exclamation mr-1"></i>Ubicada solo a nivel de calle: arrastre el marcador hasta la casa o haga clic en el mapa.</p>
+      <div id="mapa" class="h-72 rounded-xl border"></div>
+      <div>
+        <label class="etiqueta">Radio de la geocerca: <span id="valor-radio">80</span> m</label>
+        <input type="range" id="radio" min="50" max="100" step="5" value="80" class="w-full accent-primario-600">
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  document.getElementById('sugerencias').addEventListener('click', () => document.getElementById('sugerencias').remove());
+  const casa = [-33.3600, -70.7280];
+  const mapa = L.map('mapa').setView(casa, 16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap'
+  }).addTo(mapa);
+  const marcador = L.marker(casa, { draggable: true }).addTo(mapa);
+  const circulo = L.circle(casa, { radius: 80, color: '#4338ca', fillOpacity: 0.15 }).addTo(mapa);
+  marcador.on('drag', e => circulo.setLatLng(e.latlng));
+  mapa.on('click', e => { marcador.setLatLng(e.latlng); circulo.setLatLng(e.latlng); });
+  document.getElementById('radio').addEventListener('input', e => {
+    circulo.setRadius(+e.target.value);
+    document.getElementById('valor-radio').textContent = e.target.value;
+  });
+})();
+</script>
+{% endblock %}
