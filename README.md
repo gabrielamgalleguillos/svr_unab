@@ -97,6 +97,20 @@ mailpit.exe --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025
 
 Los correos enviados por el sistema se ven en <http://localhost:8025>.
 
+### Controles y notificaciones (Sprint 2)
+
+Registrar una vez la revisión que corre cada minuto (crea los controles diarios, reintenta envíos, reemplaza enlaces expirados y cierra las ventanas vencidas). Funciona mientras `qcluster` esté abierto:
+
+```powershell
+.venv\Scripts\python.exe manage.py programar_tareas
+```
+
+La cadena de envío es WhatsApp → SMS → correo, partiendo por el canal preferido de cada persona. Un canal sin configurar se registra como fallido y se pasa al siguiente; por eso, sin más configuración, solo funciona el correo.
+
+- **WhatsApp:** Evolution API (no oficial, solo para el piloto). Completar `WHATSAPP_URL`, `WHATSAPP_API_KEY` y `WHATSAPP_INSTANCIA` en `.env`.
+- **SMS:** SMS Gateway for Android en modo servidor local. Completar `SMS_URL`, `SMS_USUARIO` y `SMS_CLAVE`.
+- **Enlaces:** se arman con `SITIO_URL`. Para abrirlos en el celular, poner ahí la URL pública del túnel y reiniciar `qcluster`.
+
 ### Probar en el celular (túnel HTTPS con cloudflared)
 
 Los navegadores solo permiten usar la cámara y el GPS en sitios HTTPS (o en `localhost`). Para abrir el sitio desde un celular, en cualquier red (incluso con datos móviles), se usa un túnel gratuito de Cloudflare, sin cuenta y sin instalar nada en el teléfono:

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block titulo %}Lanzar verificación{% endblock %}
+
+{% block contenido %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <form method="post" id="form-lanzar" class="bg-white rounded-xl shadow-sm p-6 lg:col-span-2 space-y-5">
+    {% csrf_token %}
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-paper-plane mr-2 text-primario-600"></i>Lanzar verificación</h2>
+    {{ form.non_field_errors }}
+
+    <div>
+      <p class="etiqueta">¿A quiénes?</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <label class="border rounded-xl p-4 cursor-pointer has-[:checked]:border-primario-600 has-[:checked]:bg-primario-50">
+          <input type="radio" name="alcance" value="todas" class="accent-primario-600" {% if form.alcance.value == "todas" %}checked{% endif %}> <span class="font-semibold text-sm">Todas</span>
+          <p class="text-xs text-gray-500 mt-1">{{ total }} persona{{ total|pluralize }} activa{{ total|pluralize }}</p>
+        </label>
+        <label class="border rounded-xl p-4 cursor-pointer has-[:checked]:border-primario-600 has-[:checked]:bg-primario-50">
+          <input type="radio" name="alcance" value="muestra" class="accent-primario-600" {% if form.alcance.value == "muestra" %}checked{% endif %}> <span class="font-semibold text-sm">Muestra aleatoria</span>
+          <p class="text-xs text-gray-500 mt-1">Verificación sorpresa</p>
+        </label>
+        <label class="border rounded-xl p-4 cursor-pointer has-[:checked]:border-primario-600 has-[:checked]:bg-primario-50">
+          <input type="radio" name="alcance" value="una" class="accent-primario-600" {% if form.alcance.value == "una" %}checked{% endif %}> <span class="font-semibold text-sm">Una persona</span>
+          <p class="text-xs text-gray-500 mt-1">Buscar por RUN</p>
+        </label>
+      </div>
+      {% for e in form.alcance.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div>
+        <label class="etiqueta" for="id_tamano">Tamaño de la muestra</label>
+        <input type="number" id="id_tamano" name="tamano" class="campo" min="1" value="{{ form.tamano.value|default:'' }}">
+        {% for e in form.tamano.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+      </div>
+      <div>
+        <label class="etiqueta" for="id_comuna">Comuna</label>
+        <select id="id_comuna" name="comuna" class="campo">
+          {% for valor, texto in form.fields.comuna.choices %}<option value="{{ valor }}" {% if form.comuna.value == valor %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="etiqueta" for="id_run">RUN</label>
+        <input id="id_run" name="run" data-run class="campo" autocomplete="off" placeholder="12.345.678-5" value="{{ form.run.value|default:'' }}">
+        {% for e in form.run.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <p class="etiqueta">Canal</p>
+      <div class="flex flex-wrap gap-2 text-sm">
+        <span class="insignia bg-green-100 text-green-700"><i class="fab fa-whatsapp mr-1"></i>WhatsApp</span>
+        <i class="fas fa-arrow-right text-gray-300 self-center"></i>
+        <span class="insignia bg-blue-100 text-blue-700"><i class="fas fa-comment-sms mr-1"></i>SMS</span>
+        <i class="fas fa-arrow-right text-gray-300 self-center"></i>
+        <span class="insignia bg-gray-100 text-gray-700"><i class="fas fa-envelope mr-1"></i>Correo</span>
+      </div>
+      <p class="text-xs text-gray-500 mt-2">Se parte por el canal preferido de cada persona y, si falla, se usa el siguiente. El enlace dura 2 horas y hay 30 minutos de tolerancia con reenvío automático.</p>
+    </div>
+
+    <div class="flex justify-end pt-2 border-t">
+      <button type="submit" class="boton-primario"><i class="fas fa-paper-plane mr-1"></i> Enviar</button>
+    </div>
+  </form>
+
+  <div class="space-y-4">
+    <div class="bg-white rounded-xl shadow-sm p-5 text-sm">
+      <h3 class="font-semibold text-gray-700 mb-3"><i class="fas fa-calendar-check mr-2 text-primario-600"></i>Verificación diaria programada</h3>
+      <p class="text-gray-600">Se envía sola a cada persona activa al inicio de su horario de control.</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm p-5 text-sm">
+      <h3 class="font-semibold text-gray-700 mb-3"><i class="fas fa-clock-rotate-left mr-2 text-primario-600"></i>Últimas muestras</h3>
+      <ul class="space-y-2 text-gray-600">
+        {% for m in muestras %}
+        <li class="flex justify-between gap-2"><span>#{{ m.pk }} · {{ m.tamano }} persona{{ m.tamano|pluralize }}{% if m.criterio.comuna %} · {{ m.criterio.comuna }}{% endif %}</span><span class="text-gray-400">{{ m.creado_en|date:"d/m H:i" }}</span></li>
+        {% empty %}
+        <li class="text-gray-400">Aún no hay muestras.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% load static %}<script src="{% static 'js/run.js' %}"></script>
+{% endblock %}

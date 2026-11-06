@@ -1,0 +1,94 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Control de cumplimiento – SVR</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="{% static 'js/tailwind.config.js' %}"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{% static 'css/svr.css' %}">
+<style>
+  .paso { display: none; }
+  .paso.activo { display: block; }
+  #video { transform: scaleX(-1); } /* efecto espejo, más natural para la selfie */
+</style>
+</head>
+<body class="bg-gradient-to-br from-primario-900 to-slate-800 min-h-screen p-4">
+
+<div class="max-w-md mx-auto pt-4 pb-10">
+  <div class="text-center mb-6">
+    <div class="inline-flex items-center justify-center w-14 h-14 bg-primario-500 rounded-2xl shadow-lg mb-3">
+      <i class="fas fa-shield-halved text-white text-xl"></i>
+    </div>
+    <h1 class="text-xl font-bold text-white">Control de cumplimiento</h1>
+    <p class="text-primario-300 text-sm">Sistema de Verificación Remota</p>
+  </div>
+
+  <div id="app" class="bg-white rounded-2xl shadow-2xl p-6"
+       data-base="{% url 'verificacion:verificar' valor %}"
+       data-modelos="{% static 'vendor/face-api/model' %}"
+       data-paso="{{ paso_inicial }}">
+    {% csrf_token %}
+
+    <p id="error" class="hidden bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3 mb-4"></p>
+
+    <!-- 1. RUN -->
+    <section class="paso" data-paso="run">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Ingrese su RUN</h2>
+      <p class="text-sm text-gray-500 mb-4">Para confirmar que este enlace es suyo. Tiene 3 intentos.</p>
+      <div class="mb-4"><input id="run" data-run class="campo text-lg" inputmode="text" autocomplete="off" placeholder="12.345.678-5"></div>
+      <button id="btn-run" class="boton-primario w-full py-3">Continuar</button>
+    </section>
+
+    <!-- 2. Ubicación -->
+    <section class="paso" data-paso="ubicacion">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Comparta su ubicación</h2>
+      <p class="text-sm text-gray-500 mb-4">Su teléfono le pedirá permiso. Se usa solo para confirmar que está en su domicilio en este momento.</p>
+      <div class="rounded-2xl bg-primario-50 border border-primario-100 p-6 text-center mb-4">
+        <span class="inline-flex w-16 h-16 rounded-full bg-primario-600 text-white items-center justify-center"><i class="fas fa-location-dot text-2xl"></i></span>
+        <p id="estado-gps" class="text-sm text-primario-800 mt-4">Esperando permiso…</p>
+      </div>
+      <button id="btn-gps" class="boton-primario w-full py-3"><i class="fas fa-location-crosshairs mr-1"></i> Compartir mi ubicación</button>
+    </section>
+
+    <!-- 3. Selfie con prueba de vida -->
+    <section class="paso" data-paso="selfie">
+      <h2 class="font-bold text-gray-800 text-lg mb-1">Verifique su rostro</h2>
+      <p class="text-sm text-gray-500 mb-3">Ubíquese en un lugar con buena luz, sin lentes de sol ni gorro.</p>
+      <div class="relative rounded-2xl overflow-hidden bg-black aspect-[3/4] mb-3">
+        <video id="video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div class="w-3/4 h-3/5 border-4 border-white/70 rounded-[50%]"></div>
+        </div>
+      </div>
+      <p id="instruccion" class="text-center font-semibold text-primario-700 min-h-[1.5rem] mb-2">Preparando la cámara…</p>
+      <div class="flex justify-center gap-2 mb-3 text-xs">
+        <span data-reto="centrar" class="insignia bg-gray-100 text-gray-500">Rostro centrado</span>
+        <span data-reto="parpadeo" class="insignia bg-gray-100 text-gray-500">Parpadeo</span>
+        <span data-reto="giro" class="insignia bg-gray-100 text-gray-500">Giro</span>
+      </div>
+      <button id="btn-manual" class="hidden boton-secundario w-full py-3"><i class="fas fa-camera mr-2"></i>Tomar la foto</button>
+    </section>
+
+    <!-- 4. Procesando -->
+    <section class="paso text-center py-6" data-paso="procesando">
+      <i class="fas fa-circle-notch fa-spin text-primario-600 text-4xl mb-4"></i>
+      <p class="font-semibold text-gray-700">Procesando…</p>
+      <p class="text-sm text-gray-500">Puede tardar algunos segundos. No cierre esta página.</p>
+    </section>
+
+    <!-- 5. Fin: por diseño no muestra la distancia ni el resultado (S2-05) -->
+    <section class="paso text-center py-6" data-paso="completado">
+      <i class="fas fa-circle-check text-primario-600 text-5xl mb-4"></i>
+      <p class="font-semibold text-gray-800 text-lg">Proceso completado</p>
+      <p class="text-sm text-gray-500 mt-1">Gracias. Ya puede cerrar esta página.</p>
+    </section>
+  </div>
+</div>
+
+<script src="{% static 'vendor/face-api/face-api.js' %}"></script>
+<script src="{% static 'js/run.js' %}"></script>
+<script src="{% static 'js/verificacion.js' %}"></script>
+</body>
+</html>

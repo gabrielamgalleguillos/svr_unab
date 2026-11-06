@@ -7,7 +7,6 @@ from .models import EventoSeguridad, InstanciaControl, IntentoVerificacion, Mues
 class InstanciaControlAdmin(admin.ModelAdmin):
     list_display = ("persona", "tipo", "ventana_inicio", "ventana_fin", "estado")
     list_filter = ("tipo", "estado")
-    date_hierarchy = "ventana_inicio"
 
 
 @admin.register(Token)
@@ -20,7 +19,7 @@ class TokenAdmin(admin.ModelAdmin):
 @admin.register(IntentoVerificacion)
 class IntentoVerificacionAdmin(admin.ModelAdmin):
     list_display = ("token", "run_ok", "distancia_metros", "precision_metros",
-                    "dentro_geocerca", "biometria_ok", "iniciado_en")
+                    "dentro_geocerca", "biometria_ok", "revision_manual", "iniciado_en")
 
 
 admin.site.register(MuestraAleatoria)

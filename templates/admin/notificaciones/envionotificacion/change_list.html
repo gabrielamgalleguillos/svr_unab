@@ -1,0 +1,7 @@
+{% extends "admin/change_list.html" %}
+
+{% block result_list %}
+<p style="padding: 10px 0"><strong>Tasa de entrega (OE2):</strong>
+  {% if entrega.tasa is None %}sin envíos{% else %}{{ entrega.tasa }} % ({{ entrega.entregadas }} de {{ entrega.notificadas }} instancias notificadas){% endif %}</p>
+{{ block.super }}
+{% endblock %}

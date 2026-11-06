@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titulo %}Bitácora de envíos{% endblock %}
+
+{% block contenido %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-primario-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Instancias notificadas</p>
+    <p class="text-3xl font-bold text-primario-700">{{ notificadas }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-blue-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Intentos de envío</p>
+    <p class="text-3xl font-bold text-blue-600">{{ intentos }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-green-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Con envío entregado</p>
+    <p class="text-3xl font-bold text-green-600">{{ entregadas }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-amber-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Tasa de entrega (OE2)</p>
+    <p class="text-3xl font-bold text-amber-600">{% if tasa is None %}–{% else %}{{ tasa }} %{% endif %}</p>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b flex items-center justify-between flex-wrap gap-2">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-list-check mr-2 text-primario-600"></i>Bitácora de envíos {% if todo %}del período{% else %}de hoy{% endif %}</h2>
+    <div class="flex items-center gap-3 text-xs">
+      <a class="text-primario-700 font-semibold underline" href="{% if todo %}{% url 'verificacion:envios' %}{% else %}{{ url_todo }}{% endif %}">{% if todo %}Ver solo hoy{% else %}Ver todo el período{% endif %}</a>
+    </div>
+  </div>
+  <p class="px-6 pt-3 text-xs text-gray-500">Tasa = instancias con al menos un envío entregado ÷ instancias notificadas. El correo no informa la entrega final: se cuenta como entregado cuando el servidor lo acepta.</p>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Persona</th>
+          <th class="px-4 py-3 text-left">Instancia</th>
+          <th class="px-4 py-3 text-left">Intentos (canal · destino · estado · hora)</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for instancia in pagina %}
+        <tr class="hover:bg-gray-50 align-top">
+          <td class="px-4 py-3 font-medium">{{ instancia.persona.nombre_completo }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ instancia.get_tipo_display }}<br><span class="text-xs text-gray-400">{{ instancia.get_estado_display }} · {{ instancia.ventana_inicio|date:"d/m H:i" }}</span></td>
+          <td class="px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2">
+            {% for envio in instancia.envios.all %}
+              <span class="inline-flex items-center gap-2 border rounded-lg px-2 py-1 text-xs" {% if envio.error %}title="{{ envio.error }}"{% endif %}>
+                {% if envio.canal == "WHATSAPP" %}<i class="fab fa-whatsapp text-green-600"></i>{% elif envio.canal == "SMS" %}<i class="fas fa-comment-sms text-blue-600"></i>{% else %}<i class="fas fa-envelope text-gray-600"></i>{% endif %}
+                <span class="font-mono text-gray-500">{{ envio.destino_enmascarado }}</span>
+                {% if envio.estado == "FALLIDO" %}<span class="insignia bg-red-100 text-red-700">{{ envio.get_estado_display }}</span>
+                {% elif envio.estado == "EN_COLA" %}<span class="insignia bg-gray-100 text-gray-700">{{ envio.get_estado_display }}</span>
+                {% else %}<span class="insignia bg-green-100 text-green-700">{{ envio.get_estado_display }}</span>{% endif %}
+                <span class="text-gray-400">{{ envio.enviado_en|date:"H:i" }}</span>
+              </span>
+            {% endfor %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="px-4 py-8 text-center text-gray-400">Aún no hay envíos. Puede lanzar un control desde <a class="underline" href="{% url 'verificacion:lanzar' %}">Lanzar</a>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagina.has_other_pages %}
+  <div class="px-6 py-3 border-t flex justify-between text-sm">
+    {% if pagina.has_previous %}<a class="underline" href="?{% if todo %}periodo=todo&{% endif %}pagina={{ pagina.previous_page_number }}">Anterior</a>{% else %}<span></span>{% endif %}
+    <span class="text-gray-500">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    {% if pagina.has_next %}<a class="underline" href="?{% if todo %}periodo=todo&{% endif %}pagina={{ pagina.next_page_number }}">Siguiente</a>{% else %}<span></span>{% endif %}
+  </div>
+  {% endif %}
+</div>
+<p class="text-xs text-gray-400"><i class="fas fa-user-shield mr-1"></i>Los destinos se muestran enmascarados: la bitácora no expone el teléfono ni el correo completos.</p>
+{% endblock %}

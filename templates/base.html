@@ -30,6 +30,8 @@
       <a href="{% url 'personas:crear' %}" class="nav-boton {% if app == 'personas' and vista == 'crear' %}nav-activo{% endif %}"><i class="fas fa-user-plus mr-1"></i>Agregar</a>
       <a href="{% url 'personas:importar' %}" class="nav-boton {% if app == 'personas' and vista in 'importar lote' %}nav-activo{% endif %}"><i class="fas fa-file-csv mr-1"></i>Importar CSV</a>
       {% endif %}
+      <a href="{% url 'verificacion:lanzar' %}" class="nav-boton {% if vista == 'lanzar' %}nav-activo{% endif %}"><i class="fas fa-paper-plane mr-1"></i>Lanzar</a>
+      <a href="{% url 'verificacion:envios' %}" class="nav-boton {% if vista == 'envios' and app == 'verificacion' %}nav-activo{% endif %}"><i class="fas fa-list-check mr-1"></i>Envíos</a>
       <a href="{% url 'maquetas:indice' %}" class="nav-boton {% if app == 'maquetas' %}nav-activo{% endif %}"><i class="fas fa-flask mr-1"></i>Maquetas</a>
       {% endwith %}
       {% if user.is_staff %}

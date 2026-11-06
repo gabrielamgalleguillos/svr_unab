@@ -135,6 +135,19 @@ TOLERANCIA_MINUTOS = 30
 RUN_MAX_INTENTOS = 3
 RUN_MINUTOS_BLOQUEO = 15
 BIOMETRIA_MAX_INTENTOS = 2
+GPS_PRECISION_MAX_METROS = 100  # sobre este valor: ALERTA_BAJA_CONFIANZA (regla R-PRE-01)
+NOTIFICACION_REINTENTO_MINUTOS = 10  # si todos los canales fallaron
+
+# Dirección con la que se arman los enlaces que recibe la persona (en el túnel, su URL pública)
+SITIO_URL = env("SITIO_URL", default="http://localhost:8000")
+
+# Canales de notificación. Si falta la URL, el canal cuenta como fallido y se usa el siguiente.
+WHATSAPP_URL = env("WHATSAPP_URL", default="")
+WHATSAPP_API_KEY = env("WHATSAPP_API_KEY", default="")
+WHATSAPP_INSTANCIA = env("WHATSAPP_INSTANCIA", default="svr")
+SMS_URL = env("SMS_URL", default="")
+SMS_USUARIO = env("SMS_USUARIO", default="")
+SMS_CLAVE = env("SMS_CLAVE", default="")
 
 # Verificación facial (DeepFace). Elegidos en S1-00 con 76 pares públicos e imágenes
 # reducidas a 1024 px: yunet tardó 0,58 s por comparación; con umbral 0,40 acertó 76/76

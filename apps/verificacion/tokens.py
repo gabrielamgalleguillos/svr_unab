@@ -35,6 +35,21 @@ def emitir(persona, tipo: str, horas: float, solicitado_por=None) -> tuple[Token
     return token, valor
 
 
+@transaction.atomic
+def reemplazar(instancia: InstanciaControl) -> tuple[Token, str]:
+    """Emite un token nuevo para la instancia y anula el anterior (S2-06 y S2-09).
+    Vale hasta completar las 2 horas; pasado ese plazo, hasta el fin de la tolerancia."""
+    ahora = timezone.now()
+    anterior = instancia.tokens.order_by("-creado_en", "-pk").first()
+    instancia.tokens.filter(estado=Token.Estado.ACTIVO).update(estado=Token.Estado.EXPIRADO)
+    plazo = instancia.ventana_inicio + timedelta(hours=settings.TOKEN_HORAS_EXPIRACION)
+    valor = secrets.token_urlsafe(32)
+    token = Token.objects.create(instancia=instancia, token_hash=hash_token(valor),
+                                 expira_en=plazo if ahora < plazo else instancia.ventana_fin,
+                                 reemplaza_a=anterior)
+    return token, valor
+
+
 def anular_activos(persona, tipo: str) -> int:
     """Al emitir un enlace nuevo, los anteriores del mismo tipo dejan de servir."""
     return Token.objects.filter(instancia__persona=persona, instancia__tipo=tipo,

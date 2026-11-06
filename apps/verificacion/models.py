@@ -90,6 +90,8 @@ class IntentoVerificacion(models.Model):
     dentro_geocerca = models.BooleanField(null=True, blank=True)
     intentos_faciales = models.PositiveSmallIntegerField(default=0)
     biometria_ok = models.BooleanField(null=True, blank=True)
+    procesando = models.BooleanField(default=False)       # comparación facial encolada
+    revision_manual = models.BooleanField(default=False)  # tras 2 fallos; lo resuelve S3-06
     iniciado_en = models.DateTimeField(auto_now_add=True)
     finalizado_en = models.DateTimeField(null=True, blank=True)
     ip = models.GenericIPAddressField(null=True, blank=True)

@@ -25,6 +25,7 @@ PERMISOS = {
         ("biometria", "ver_imagen_biometrica"),
         ("verificacion", "add_instanciacontrol"),
         ("verificacion", "view_instanciacontrol"),
+        ("notificaciones", "view_envionotificacion"),
         ("reportes", "view_chequeodisponibilidad"),
     ],
     CARABINEROS: [

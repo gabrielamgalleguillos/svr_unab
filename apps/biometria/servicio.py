@@ -57,8 +57,12 @@ class Resultado:
     detector_cedula: str = ""
 
 
-def comparar(referencia_jpeg: bytes, selfie_jpeg: bytes) -> Resultado:
-    """Compara la foto de referencia (cédula) con la selfie.
+def comparar(referencia_jpeg: bytes, selfie_jpeg: bytes,
+             detectores_referencia: list[str] | None = None) -> Resultado:
+    """Compara la foto de referencia con la selfie.
+
+    Por defecto la referencia es la cédula; la verificación diaria usa la selfie del
+    enrolamiento e indica sus propios detectores.
 
     El anti-spoofing se aplica solo a la selfie (decisión DT-10): la foto de la cédula
     es por definición una foto de una foto y el detector la marcaría como falsa.
@@ -84,13 +88,13 @@ def comparar(referencia_jpeg: bytes, selfie_jpeg: bytes) -> Resultado:
     emb_selfie = _vector(DeepFace, selfie, settings.BIOMETRIA_DETECTOR)
     referencia = _a_bgr(referencia_jpeg)
     emb_cedula, detector_cedula = None, ""
-    for detector in settings.BIOMETRIA_DETECTORES_CEDULA:
+    for detector in detectores_referencia or settings.BIOMETRIA_DETECTORES_CEDULA:
         emb_cedula = _vector(DeepFace, referencia, detector)
         if emb_cedula is not None:
             detector_cedula = detector
             break
     if emb_cedula is None or emb_selfie is None:
-        donde = "la foto de la cédula" if emb_cedula is None else "la selfie"
+        donde = "la imagen de referencia" if emb_cedula is None else "la selfie"
         return Resultado(False, None, antispoofing_real=real, antispoofing_puntaje=puntaje,
                          duracion_ms=_ms(inicio), error=f"No se detectó un rostro en {donde}.",
                          **base)
