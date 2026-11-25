@@ -1,0 +1,10 @@
+<form method="get" class="flex flex-wrap gap-2 items-center">
+  <input type="date" name="fecha" class="campo !w-auto" value="{{ filtros.fecha|date:'Y-m-d' }}" aria-label="Fecha">
+  <select name="comuna" class="campo !w-auto" aria-label="Comuna">
+    {% for valor, texto in form.fields.comuna.choices %}<option value="{{ valor }}" {% if valor == filtros.comuna %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+  </select>
+  <select name="prioridad" class="campo !w-auto" aria-label="Prioridad">
+    {% for valor, texto in form.fields.prioridad.choices %}<option value="{{ valor }}" {% if valor == filtros.prioridad %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="boton-secundario"><i class="fas fa-filter mr-1"></i> Filtrar</button>
+</form>

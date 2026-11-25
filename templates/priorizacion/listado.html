@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titulo %}Listado priorizado{% endblock %}
+
+{% block contenido %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-red-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Prioridad alta</p>
+    <p class="text-3xl font-bold text-red-600">{{ conteo.ALTA }}</p>
+    <p class="text-xs text-gray-400">Visitar primero</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-amber-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Prioridad media</p>
+    <p class="text-3xl font-bold text-amber-600">{{ conteo.MEDIA }}</p>
+    <p class="text-xs text-gray-400">Visitar si hay dotación</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-green-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Prioridad baja</p>
+    <p class="text-3xl font-bold text-green-600">{{ conteo.BAJA }}</p>
+    <p class="text-xs text-gray-400">Cumplimiento verificado: no requiere visita</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-gray-400">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Pendientes</p>
+    <p class="text-3xl font-bold text-gray-600">{{ conteo.PENDIENTE }}</p>
+    <p class="text-xs text-gray-400">Aún dentro de su ventana</p>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b flex items-center justify-between flex-wrap gap-3">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-ranking-star mr-2 text-primario-600"></i>Listado priorizado{% if es_hoy %} de hoy{% else %} del {{ filtros.fecha|date:"d-m-Y" }}{% endif %}</h2>
+    <div class="flex flex-wrap gap-2 items-center">
+      {% include "priorizacion/_filtros.html" %}
+      <a href="{% url 'priorizacion:mapa' %}{% if consulta %}?{{ consulta }}{% endif %}" class="boton-secundario"><i class="fas fa-map-location-dot mr-1"></i> Mapa</a>
+      <a href="{% url 'priorizacion:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" class="boton-secundario"><i class="fas fa-file-csv mr-1 text-green-600"></i> Exportar CSV</a>
+    </div>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Prioridad</th>
+          <th class="px-4 py-3 text-left">Persona</th>
+          <th class="px-4 py-3 text-left">Resultado</th>
+          <th class="px-4 py-3 text-left">Regla aplicada</th>
+          <th class="px-4 py-3 text-center">Distancia</th>
+          <th class="px-4 py-3 text-center">Hora</th>
+          <th class="px-4 py-3 text-center">Acción</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for f in filas %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3">{% include "priorizacion/_prioridad.html" with prioridad=f.prioridad %}</td>
+          <td class="px-4 py-3">
+            <a href="{% url 'personas:detalle' f.persona.pk %}" class="font-medium hover:underline">{{ f.persona.nombre_completo }}</a>
+            <p class="text-xs text-gray-400"><span class="font-mono">{{ f.persona.run_formateado }}</span>{% if f.domicilio %} · {{ f.domicilio.comuna }}{% endif %}</p>
+          </td>
+          <td class="px-4 py-3 text-gray-700">
+            {% if f.clasificacion %}{{ f.clasificacion.get_resultado_display }}{% else %}{{ f.instancia.get_estado_display }}{% endif %}
+            {% if f.clasificacion.reclasificada_por_id %}<p class="text-xs text-primario-700"><i class="fas fa-user-pen mr-1"></i>Revisado</p>{% endif %}
+          </td>
+          <td class="px-4 py-3">
+            {% if f.clasificacion %}<p class="font-mono text-xs text-primario-700">{{ f.clasificacion.regla_codigo }}</p>{% endif %}
+            <p class="text-xs text-gray-500 max-w-xs">{{ f.regla_texto }}</p>
+          </td>
+          <td class="px-4 py-3 text-center text-gray-600">
+            {% if f.intento and f.intento.distancia_metros is not None %}{{ f.intento.distancia_metros|floatformat:0 }} m{% if f.domicilio %}<p class="text-xs text-gray-400">radio {{ f.domicilio.radio_metros }} m</p>{% endif %}{% if f.intento.precision_metros > 100 %}<p class="text-xs text-amber-600">± {{ f.intento.precision_metros|floatformat:0 }} m</p>{% endif %}{% else %}—{% endif %}
+          </td>
+          <td class="px-4 py-3 text-center text-gray-600">{% if f.hora %}{{ f.hora|date:"H:i" }}{% elif f.clasificacion %}Sin respuesta{% else %}hasta {{ f.instancia.ventana_fin|date:"H:i" }}{% endif %}</td>
+          <td class="px-4 py-3 text-center whitespace-nowrap">
+            {% if f.visita %}
+            <span class="text-xs text-gray-600"><i class="fas fa-clipboard-check mr-1 text-green-600"></i>Visitada: {{ f.visita.get_resultado_display }}</span>
+            {% elif f.en_revision %}
+            <a href="{% url 'priorizacion:revision' f.clasificacion.pk %}" class="text-primario-700 hover:underline text-xs font-semibold"><i class="fas fa-user-check mr-1"></i>Revisar</a>
+            {% elif f.prioridad == "ALTA" or f.prioridad == "MEDIA" %}
+            <a href="{% url 'priorizacion:visita_nueva' f.persona.pk %}?caso={{ f.clasificacion.pk }}" class="text-primario-700 hover:underline text-xs font-semibold"><i class="fas fa-clipboard-check mr-1"></i>Registrar visita</a>
+            {% else %}
+            <span class="text-xs text-gray-400">No requiere</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="px-4 py-8 text-center text-gray-400">No hay controles para estos filtros.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-xs text-gray-400"><i class="fas fa-circle-info mr-1"></i>Una fila por persona, con su control más grave del día. El orden y la regla los define el motor de reglas (versión 1).</p>
+{% endblock %}

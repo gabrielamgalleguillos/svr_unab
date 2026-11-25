@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block titulo %}Revisión manual{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-user-check mr-2 text-primario-600"></i>Verificaciones en revisión manual</h2>
+    <p class="text-xs text-gray-500 mt-1">El rostro no se confirmó en 2 intentos. Puede ser un falso negativo (poca luz, ángulo): revise las fotos y decida (riesgo R2).</p>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Prioridad</th>
+          <th class="px-4 py-3 text-left">Persona</th>
+          <th class="px-4 py-3 text-left">Resultado</th>
+          <th class="px-4 py-3 text-left">Control</th>
+          <th class="px-4 py-3 text-center">Acción</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for c in pendientes %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3">{% include "priorizacion/_prioridad.html" with prioridad=c.prioridad %}</td>
+          <td class="px-4 py-3 font-medium">{{ c.instancia.persona.nombre_completo }}</td>
+          <td class="px-4 py-3"><span class="font-mono text-xs text-primario-700">{{ c.regla_codigo }}</span> · {{ c.get_resultado_display }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ c.instancia.ventana_inicio|date:"d-m-Y H:i" }}</td>
+          <td class="px-4 py-3 text-center"><a href="{% url 'priorizacion:revision' c.pk %}" class="text-primario-700 hover:underline text-xs font-semibold"><i class="fas fa-magnifying-glass mr-1"></i>Revisar</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">No hay casos pendientes de revisión.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if resueltas %}
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b"><h3 class="font-semibold text-gray-700">Últimas revisiones resueltas</h3></div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Persona</th>
+          <th class="px-4 py-3 text-left">Antes</th>
+          <th class="px-4 py-3 text-left">Después</th>
+          <th class="px-4 py-3 text-left">Decidió</th>
+          <th class="px-4 py-3 text-center">Detalle</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for c in resueltas %}
+        <tr>
+          <td class="px-4 py-3 font-medium">{{ c.instancia.persona.nombre_completo }}</td>
+          <td class="px-4 py-3 text-xs"><span class="font-mono">{{ c.regla_original }}</span> · {{ c.get_resultado_original_display }}</td>
+          <td class="px-4 py-3 text-xs"><span class="font-mono">{{ c.regla_codigo }}</span> · {{ c.get_resultado_display }}</td>
+          <td class="px-4 py-3 text-gray-600 text-xs">{{ c.reclasificada_por.nombre_completo|default:c.reclasificada_por.email }}<br>{{ c.reclasificada_en|date:"d-m-Y H:i" }}</td>
+          <td class="px-4 py-3 text-center"><a href="{% url 'priorizacion:revision' c.pk %}" class="text-primario-700 hover:underline text-xs">Ver</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

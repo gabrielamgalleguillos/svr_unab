@@ -15,6 +15,7 @@ from django.utils import timezone
 from apps.notificaciones import servicios as notificaciones
 from apps.notificaciones.models import EnvioNotificacion
 from apps.personas.models import PersonaControlada
+from apps.priorizacion import reglas
 
 from . import servicios, tokens
 from .models import InstanciaControl, IntentoVerificacion, Token
@@ -130,7 +131,7 @@ def cerrar_vencidas() -> int:
                 estado=Token.Estado.EXPIRADO)
             procesando.update(procesando=False)
             if instancia.persona.estado != PersonaControlada.Estado.BAJA:
-                servicios.alerta_tiempo(instancia)
+                reglas.clasificar(instancia)  # R-TMP-01, salvo que haya una alerta de seguridad
         cerradas += 1
     return cerradas
 

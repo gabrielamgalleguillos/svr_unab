@@ -81,8 +81,15 @@ def registrar_alerta(instancia, resultado: str, regla: str, prioridad: str, **de
 
 
 def alerta_seguridad(token) -> None:
-    registrar_alerta(token.instancia, Clasificacion.Resultado.ALERTA_SEGURIDAD, "R-SEG-01",
-                     Clasificacion.Prioridad.ALTA, token=token.pk)
+    """Con la instancia cerrada la clasifica el motor, que guarda las entradas evaluadas y
+    reemplaza incluso un VERIFICADO; abierta, queda la alerta provisoria."""
+    instancia = token.instancia
+    if instancia.estado in ABIERTAS:
+        registrar_alerta(instancia, Clasificacion.Resultado.ALERTA_SEGURIDAD, "R-SEG-01",
+                         Clasificacion.Prioridad.ALTA, token=token.pk)
+    else:
+        from apps.priorizacion import reglas
+        reglas.clasificar(instancia)
 
 
 def alerta_tiempo(instancia) -> None:

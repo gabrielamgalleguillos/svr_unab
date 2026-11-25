@@ -1,10 +1,14 @@
 ﻿# Expone el SVR temporalmente con un túnel HTTPS de Cloudflare (gratis, sin cuenta).
-# Sirve para probar la cámara y el GPS desde un celular, en cualquier red.
+# Sirve para probar el flujo completo desde un celular, en cualquier red: cámara, GPS y enlaces.
 #
 # Uso (desde la raíz del proyecto):
 #   powershell -ExecutionPolicy Bypass -File .\scripts\tunel.ps1
-# Busque en la salida la línea «https://....trycloudflare.com» y ábrala en el celular.
-# Ctrl+C cierra el túnel, el servidor y el procesador de tareas. La dirección cambia cada vez.
+#
+# 1. Abre el túnel y espera su dirección https://….trycloudflare.com
+# 2. Inicia el servidor y el procesador de tareas con SITIO_URL apuntando a esa dirección,
+#    así los enlaces que se envían por correo, WhatsApp o SMS abren en el celular.
+# 3. Inicia Mailpit si no estaba corriendo, para ver los correos en http://localhost:8025
+# Ctrl+C cierra todo lo que abrió el script. La dirección cambia cada vez.
 
 $raiz = Split-Path $PSScriptRoot -Parent
 $python = Join-Path $raiz ".venv\Scripts\python.exe"
@@ -16,22 +20,62 @@ if (-not (Test-Path $cloudflared)) {
     exit 1
 }
 
-$env:SVR_TUNEL = "1"
-# --insecure: con DEBUG=False, runserver solo sirve los archivos estáticos con esta opción
-$servidor = Start-Process -FilePath $python -WorkingDirectory $raiz -PassThru -NoNewWindow `
-    -ArgumentList "manage.py", "runserver", "127.0.0.1:8000", "--insecure", "--noreload"
-# Procesador de tareas en segundo plano (importación CSV, comparación facial, envíos)
-$tareas = Start-Process -FilePath $python -WorkingDirectory $raiz -PassThru -NoNewWindow `
-    -ArgumentList "manage.py", "qcluster"
-
+$procesos = @()
+$registro = Join-Path $env:TEMP "svr_tunel_$PID.log"
 try {
-    & $cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000
+    # 1. Túnel. cloudflared escribe su dirección en la salida de errores.
+    $tunel = Start-Process -FilePath $cloudflared -PassThru -WindowStyle Hidden `
+        -ArgumentList "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:8000" `
+        -RedirectStandardError $registro
+    $procesos += $tunel
+    Write-Host "Abriendo el túnel..."
+    $url = $null
+    for ($i = 0; $i -lt 60 -and -not $url; $i++) {
+        Start-Sleep -Seconds 1
+        if ($tunel.HasExited) { break }
+        $linea = Select-String -Path $registro -Pattern "https://[a-z0-9-]+\.trycloudflare\.com" `
+            -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($linea) { $url = $linea.Matches[0].Value }
+    }
+    if (-not $url) {
+        Write-Error "cloudflared no entregó una dirección en 60 segundos. Revise $registro"
+        exit 1
+    }
+
+    # 2. Servidor y tareas con la dirección pública (las variables de entorno mandan sobre .env)
+    $env:SVR_TUNEL = "1"
+    $env:SITIO_URL = $url
+    # --insecure: con DEBUG=False, runserver solo sirve los archivos estáticos con esta opción
+    $procesos += Start-Process -FilePath $python -WorkingDirectory $raiz -PassThru -NoNewWindow `
+        -ArgumentList "manage.py", "runserver", "127.0.0.1:8000", "--insecure", "--noreload"
+    # Procesador de tareas: importación CSV, comparación facial, controles diarios y envíos
+    $procesos += Start-Process -FilePath $python -WorkingDirectory $raiz -PassThru -NoNewWindow `
+        -ArgumentList "manage.py", "qcluster"
+
+    # 3. Mailpit, solo si no estaba corriendo
+    $mailpit = Join-Path $HOME "herramientas\mailpit\mailpit.exe"
+    if ((Test-Path $mailpit) -and -not (Get-Process mailpit -ErrorAction SilentlyContinue)) {
+        $procesos += Start-Process -FilePath $mailpit -PassThru -WindowStyle Hidden `
+            -ArgumentList "--listen", "127.0.0.1:8025", "--smtp", "127.0.0.1:1025"
+    }
+
+    Write-Host ""
+    Write-Host "  Sitio en el celular:  $url" -ForegroundColor Green
+    Write-Host "  Sitio en este equipo: http://localhost:8000"
+    Write-Host "  Correos (Mailpit):    http://localhost:8025"
+    Write-Host ""
+    Write-Host "  Mientras esté abierto, el sitio es accesible desde internet. Ctrl+C para cerrar."
+    Write-Host ""
+    Wait-Process -Id $tunel.Id
 }
 finally {
     # /T cierra también los procesos hijos (qcluster crea varios)
-    foreach ($proceso in @($servidor, $tareas)) {
-        taskkill /PID $proceso.Id /T /F 2>&1 | Out-Null
+    foreach ($proceso in $procesos) {
+        if ($proceso -and -not $proceso.HasExited) {
+            taskkill /PID $proceso.Id /T /F 2>&1 | Out-Null
+        }
     }
-    Remove-Item Env:SVR_TUNEL
-    Write-Host "Túnel, servidor y procesador de tareas detenidos."
+    Remove-Item Env:SVR_TUNEL, Env:SITIO_URL -ErrorAction SilentlyContinue
+    Remove-Item $registro -ErrorAction SilentlyContinue
+    Write-Host "Túnel, servidor, procesador de tareas y Mailpit (si lo abrió el script) detenidos."
 }

@@ -32,6 +32,12 @@
       {% endif %}
       <a href="{% url 'verificacion:lanzar' %}" class="nav-boton {% if vista == 'lanzar' %}nav-activo{% endif %}"><i class="fas fa-paper-plane mr-1"></i>Lanzar</a>
       <a href="{% url 'verificacion:envios' %}" class="nav-boton {% if vista == 'envios' and app == 'verificacion' %}nav-activo{% endif %}"><i class="fas fa-list-check mr-1"></i>Envíos</a>
+      {% if es_carabinero %}
+      <a href="{% url 'priorizacion:listado' %}" class="nav-boton {% if app == 'priorizacion' and vista in 'listado mapa' %}nav-activo{% endif %}"><i class="fas fa-ranking-star mr-1"></i>Priorización</a>
+      <a href="{% url 'priorizacion:visitas' %}" class="nav-boton {% if app == 'priorizacion' and vista in 'visitas visita_nueva visita_editar' %}nav-activo{% endif %}"><i class="fas fa-clipboard-check mr-1"></i>Visitas</a>
+      <a href="{% url 'priorizacion:revisiones' %}" class="nav-boton {% if app == 'priorizacion' and vista in 'revisiones revision' %}nav-activo{% endif %}"><i class="fas fa-user-check mr-1"></i>Revisión</a>
+      <a href="{% url 'priorizacion:indicadores' %}" class="nav-boton {% if app == 'priorizacion' and vista == 'indicadores' %}nav-activo{% endif %}"><i class="fas fa-chart-line mr-1"></i>Indicadores</a>
+      {% endif %}
       <a href="{% url 'maquetas:indice' %}" class="nav-boton {% if app == 'maquetas' %}nav-activo{% endif %}"><i class="fas fa-flask mr-1"></i>Maquetas</a>
       {% endwith %}
       {% if user.is_staff %}

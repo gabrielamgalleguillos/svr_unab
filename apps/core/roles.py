@@ -40,7 +40,11 @@ PERMISOS = {
         ("priorizacion", "view_clasificacion"),
         ("priorizacion", "change_clasificacion"),
         ("priorizacion", "add_visitapresencial"),
+        ("priorizacion", "change_visitapresencial"),  # solo las propias (S3-04)
         ("priorizacion", "view_visitapresencial"),
+        # Revisión manual de verificaciones (S3-06); cada imagen vista queda auditada
+        ("biometria", "view_comparacion"),
+        ("biometria", "ver_imagen_biometrica"),
         ("reportes", "view_chequeodisponibilidad"),
     ],
 }

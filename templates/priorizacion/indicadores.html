@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block titulo %}Indicadores{% endblock %}
+
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+  <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-chart-line mr-2 text-primario-600"></i>Indicadores del {{ desde|date:"d-m" }} al {{ hasta|date:"d-m-Y" }}</h2>
+  <div class="flex gap-2 text-sm">
+    {% for d in opciones_dias %}
+    <a href="{{ url_base }}?dias={{ d }}" class="{% if d == dias %}boton-primario{% else %}boton-secundario{% endif %}">{{ d }} días</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-primario-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Controles clasificados</p>
+    <p class="text-3xl font-bold text-primario-700">{{ instancias }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-green-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Cumplimiento verificado</p>
+    <p class="text-3xl font-bold text-green-600">{% if cumplimiento is None %}–{% else %}{{ cumplimiento }} %{% endif %}</p>
+    <p class="text-xs text-gray-400">{{ verificados }} de {{ instancias }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-red-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Visitas realizadas</p>
+    <p class="text-3xl font-bold text-red-600">{{ visitas }}</p>
+    <p class="text-xs text-gray-400">sin el SVR habrían sido {{ instancias }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-amber-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Reducción de visitas a cumplidores</p>
+    <p class="text-3xl font-bold text-amber-600">{% if reduccion is None %}–{% else %}{{ reduccion }} %{% endif %}</p>
+    <p class="text-xs text-gray-400">Meta del OE3: 40 % o más</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="bg-white rounded-xl shadow-sm p-6 lg:col-span-2">
+    <h3 class="font-semibold text-gray-700 mb-4"><i class="fas fa-chart-column mr-2 text-primario-600"></i>Resultado diario de los controles</h3>
+    <div class="h-72"><canvas id="grafico-diario" aria-label="Verificados y alertas por día" role="img"></canvas></div>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm p-6">
+    <h3 class="font-semibold text-gray-700 mb-4"><i class="fas fa-chart-bar mr-2 text-primario-600"></i>Alertas por tipo</h3>
+    {% if graficos.tipos %}
+    <div class="h-72"><canvas id="grafico-tipos" aria-label="Alertas por tipo" role="img"></canvas></div>
+    {% else %}
+    <p class="text-sm text-gray-400">Sin alertas en el período.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm p-6 text-sm space-y-2">
+  <h3 class="font-semibold text-gray-700"><i class="fas fa-square-root-variable mr-2 text-primario-600"></i>Cómo se calcula la reducción de visitas a cumplidores</h3>
+  <p class="font-mono bg-gray-50 rounded-lg px-3 py-2 overflow-x-auto">reducción = 1 − visitas con la persona presente ÷ (controles verificados + visitas con la persona presente){% if reduccion is not None %} = 1 − {{ presentes }} ÷ ({{ verificados }} + {{ presentes }}) = {{ reduccion }} %{% endif %}</p>
+  <p class="text-gray-500">Sin el sistema, Carabineros visitaría a todas las personas, incluidas las que cumplen. Con el sistema solo visita las alertas, y las visitas en que la persona estaba presente cuentan como visitas a cumplidores.</p>
+  <p class="text-gray-500"><strong>Supuestos:</strong> sin el SVR se visitaría a todos los cumplidores, y un control «verificado» corresponde a una persona que cumple.</p>
+</div>
+{{ graficos|json_script:"datos-graficos" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById('datos-graficos').textContent);
+  Chart.defaults.font.family = 'ui-sans-serif, system-ui, sans-serif';
+  new Chart(document.getElementById('grafico-diario'), {
+    type: 'bar',
+    data: {
+      labels: d.dias,
+      datasets: [
+        { label: 'Verificados', data: d.verificados, backgroundColor: '#22c55e', borderRadius: 4 },
+        { label: 'Alertas', data: d.alertas, backgroundColor: '#ef4444', borderRadius: 4 },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+      plugins: { legend: { position: 'bottom' } },
+    },
+  });
+  const tipos = document.getElementById('grafico-tipos');
+  if (tipos) new Chart(tipos, {
+    type: 'bar',
+    data: { labels: d.tipos, datasets: [{ data: d.cantidades, backgroundColor: '#f59e0b', borderRadius: 4 }] },
+    options: {
+      indexAxis: 'y', maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } },
+    },
+  });
+})();
+</script>
+{% endblock %}

@@ -89,9 +89,12 @@ def test_crear_roles_es_idempotente(grupos):
     ac = grupos[roles.ADMIN_CASOS]
     fc = grupos[roles.CARABINEROS]
     assert ac.permissions.count() == len(roles.PERMISOS[roles.ADMIN_CASOS])
-    # Solo el administrador de casos puede ver imágenes biométricas
+    # Ambos ven imágenes biométricas: el administrador en el enrolamiento y Carabineros en la
+    # revisión manual de verificaciones (S3-06). Cada visualización queda auditada.
     assert ac.permissions.filter(codename="ver_imagen_biometrica").exists()
-    assert not fc.permissions.filter(codename="ver_imagen_biometrica").exists()
+    assert fc.permissions.filter(codename="ver_imagen_biometrica").exists()
+    # Solo Carabineros edita visitas (las propias, S3-04)
+    assert fc.permissions.filter(codename="change_visitapresencial").exists()
     # Solo Carabineros registra visitas presenciales
     assert fc.permissions.filter(codename="add_visitapresencial").exists()
     assert not ac.permissions.filter(codename="add_visitapresencial").exists()

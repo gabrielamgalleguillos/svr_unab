@@ -28,6 +28,11 @@ class Clasificacion(models.Model):
     detalle = models.JSONField(default=dict, blank=True)
     reclasificada_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
                                           on_delete=models.PROTECT)
+    # Revisión manual (S3-06): se conserva lo que decidió el motor antes de la reclasificación
+    resultado_original = models.CharField(max_length=22, choices=Resultado.choices, blank=True)
+    regla_original = models.CharField(max_length=12, blank=True)
+    motivo_reclasificacion = models.TextField(blank=True)
+    reclasificada_en = models.DateTimeField(null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
@@ -57,6 +62,7 @@ class VisitaPresencial(models.Model):
     resultado = models.CharField(max_length=10, choices=Resultado.choices)
     observaciones = models.TextField(blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
+    actualizado_en = models.DateTimeField(auto_now=True, null=True)
 
     class Meta:
         verbose_name = "visita presencial"

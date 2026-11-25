@@ -375,7 +375,8 @@ def test_recargar_al_terminar_no_es_reutilizacion(client, enlace, instancia, sin
     _completar(client, url)
     assert client.get(url).status_code == 200
     assert not EventoSeguridad.objects.filter(tipo="REUSO_TOKEN").exists()
-    assert not Clasificacion.objects.exists()
+    # Sprint 3: el motor la clasifica como verificada, sin alerta de seguridad
+    assert Clasificacion.objects.get(instancia=instancia).resultado == "VERIFICADO"
 
 
 def test_reutilizar_desde_otro_dispositivo_genera_alerta(client, enlace, instancia, sin_cola):
@@ -448,7 +449,8 @@ def test_vigente_y_completada_no_generan_alerta(client, enlace, instancia, sin_c
     InstanciaControl.objects.filter(pk=instancia.pk).update(
         ventana_fin=timezone.now() - timedelta(seconds=1))
     assert tareas.cerrar_vencidas() == 0
-    assert not Clasificacion.objects.exists()
+    # Sprint 3: la completada queda verificada y el cierre de ventanas no la toca
+    assert Clasificacion.objects.get(instancia=instancia).resultado == "VERIFICADO"
 
 
 def test_espera_la_comparacion_en_curso_antes_de_cerrar(enlace, instancia):

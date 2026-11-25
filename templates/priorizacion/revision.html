@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block titulo %}Revisión manual{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm p-6 space-y-6">
+  <div class="flex items-start justify-between flex-wrap gap-3">
+    <div>
+      <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-user-check mr-2 text-primario-600"></i>Revisión manual</h2>
+      <p class="text-sm text-gray-500">{{ persona.nombre_completo }} · <span class="font-mono">{{ persona.run_formateado }}</span>{% with d=persona.domicilio_vigente %}{% if d %} · {{ d.comuna }}{% endif %}{% endwith %}</p>
+      <p class="text-xs text-gray-400">Control del {{ c.instancia.ventana_inicio|date:"d-m-Y H:i" }}</p>
+    </div>
+    {% include "priorizacion/_prioridad.html" with prioridad=c.prioridad %}
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="text-center">
+      <p class="etiqueta">Referencia del enrolamiento</p>
+      {% if referencia %}
+      <img src="{% url 'biometria:imagen' referencia.pk %}?motivo={{ motivo_imagen|urlencode }}" alt="Selfie del enrolamiento" class="w-full aspect-[3/4] object-cover rounded-xl border bg-slate-100">
+      {% else %}
+      <div class="aspect-[3/4] rounded-xl bg-slate-100 border flex items-center justify-center text-xs text-gray-400 p-4">No hay comparación: la persona no tenía un enrolamiento aprobado.</div>
+      {% endif %}
+    </div>
+    <div class="text-center space-y-2">
+      <p class="etiqueta">Selfies de la verificación</p>
+      {% for s in selfies %}
+      <img src="{% url 'biometria:imagen' s.pk %}?motivo={{ motivo_imagen|urlencode }}" alt="Selfie {{ forloop.counter }}" class="w-full aspect-[3/4] object-cover rounded-xl border bg-slate-100">
+      <p class="text-xs text-gray-400">Intento {{ forloop.counter }} · {{ s.creado_en|date:"H:i" }}</p>
+      {% empty %}
+      <div class="aspect-[3/4] rounded-xl bg-slate-100 border flex items-center justify-center text-xs text-gray-400">Sin selfies</div>
+      {% endfor %}
+    </div>
+    <div class="space-y-3 text-sm">
+      <p class="etiqueta">Resultado automático</p>
+      <div class="rounded-xl border p-4 space-y-2">
+        <p class="flex justify-between gap-2"><span class="text-gray-500">Regla</span><span class="font-mono text-primario-700">{% if c.regla_original %}{{ c.regla_original }}{% else %}{{ c.regla_codigo }}{% endif %}</span></p>
+        {% for cmp in comparaciones %}
+        <p class="flex justify-between gap-2"><span class="text-gray-500">Distancia facial {{ forloop.counter }}</span><span class="font-semibold {% if cmp.coincide %}text-green-600{% else %}text-red-600{% endif %}">{% if cmp.distancia is not None %}{{ cmp.distancia|floatformat:2 }}{% else %}{{ cmp.error|default:"sin rostro" }}{% endif %}</span></p>
+        {% endfor %}
+        {% if comparaciones %}<p class="flex justify-between gap-2"><span class="text-gray-500">Umbral</span><span>{{ comparaciones.0.umbral|floatformat:2 }}</span></p>
+        <p class="flex justify-between gap-2"><span class="text-gray-500">Prueba de vida</span><span>{% with u=comparaciones|last %}{% if u.antispoofing_real is None %}Sin dato{% elif u.antispoofing_real %}<span class="text-green-600">Superada</span>{% else %}<span class="text-red-600">No superada</span>{% endif %}{% endwith %}</span></p>{% endif %}
+        <p class="flex justify-between gap-2"><span class="text-gray-500">Intentos</span><span>{{ detalle.intentos_faciales|default:"–" }}</span></p>
+        <p class="flex justify-between gap-2"><span class="text-gray-500">Ubicación</span>
+          <span class="{% if detalle.dentro_geocerca %}text-green-600{% else %}text-red-600{% endif %}">{% if detalle.distancia_metros is not None %}{{ detalle.distancia_metros|floatformat:0 }} m · {% if detalle.dentro_geocerca %}dentro{% else %}fuera{% endif %}{% else %}sin dato{% endif %}</span></p>
+      </div>
+      <p class="text-xs text-gray-500">{% if c.regla_original %}{{ regla_original_texto }}{% else %}{{ regla_texto }}{% endif %}.</p>
+    </div>
+  </div>
+
+  {% if pendiente %}
+  <form method="post" class="border-t pt-5 space-y-4">
+    {% csrf_token %}
+    <div>
+      <label class="etiqueta" for="{{ form.motivo.id_for_label }}">{{ form.motivo.label }}</label>
+      {{ form.motivo }}
+      {% for e in form.motivo.errors %}<p class="text-xs text-red-600 mt-1">{{ e }}</p>{% endfor %}
+      {% for e in form.decision.errors %}<p class="text-xs text-red-600 mt-1">{{ e }}</p>{% endfor %}
+    </div>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button type="submit" name="decision" value="mantener" class="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"><i class="fas fa-xmark mr-1"></i> Mantener alerta y visitar</button>
+      <button type="submit" name="decision" value="confirmar" class="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"><i class="fas fa-check mr-1"></i> Confirmar identidad</button>
+    </div>
+    <p class="text-xs text-gray-500">Confirmar la identidad no cambia la ubicación: si estaba fuera de la geocerca, el caso pasa a «Fuera de la geocerca» (prioridad alta).</p>
+  </form>
+  {% else %}
+  <div class="border-t pt-5 text-sm space-y-1">
+    <p><span class="text-gray-500">Decisión:</span> {% if c.regla_codigo == "R-MAN-01" %}Identidad confirmada{% else %}Se mantuvo la alerta{% endif %} · ahora «{{ c.get_resultado_display }}»</p>
+    <p><span class="text-gray-500">Fundamento:</span> {{ c.motivo_reclasificacion }}</p>
+    <p><span class="text-gray-500">Revisó:</span> {{ c.reclasificada_por.nombre_completo|default:c.reclasificada_por.email }} · {{ c.reclasificada_en|date:"d-m-Y H:i" }}</p>
+  </div>
+  {% endif %}
+  <p class="text-xs text-gray-400"><i class="fas fa-shield-halved mr-1"></i>Ver estas imágenes queda registrado en la auditoría (Ley 21.719). La reclasificación guarda quién la hizo y conserva la regla original.</p>
+</div>
+{% endblock %}

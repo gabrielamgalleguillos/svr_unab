@@ -8,6 +8,7 @@ from PIL import Image
 from apps.biometria import enrolamiento as reglas
 from apps.biometria import servicio
 from apps.biometria.models import Comparacion, Enrolamiento, ImagenCifrada
+from apps.core import cifrado
 from apps.core.models import AccesoImagen, Consentimiento
 from apps.personas.models import PersonaControlada
 from apps.verificacion import tokens
@@ -212,9 +213,16 @@ def test_generar_enlace_muestra_qr_y_anula_el_anterior(client, admin_casos, pers
     assert primera != segunda
 
 
-def test_carabineros_no_genera_enlaces_ni_ve_imagenes(client, carabinero, persona):
+def test_carabineros_no_genera_enlaces(client, carabinero, persona):
     client.force_login(carabinero)
     assert client.post(reverse("biometria:generar_enlace", args=[persona.pk])).status_code == 403
+
+
+def test_usuario_sin_rol_no_ve_imagenes(client, grupos):
+    from apps.core.models import Usuario
+    usuario = Usuario.objects.create_user(username="sinrol", email="sinrol@svr.test",
+                                          password="Clave-Segura-2026")
+    client.force_login(usuario)
     assert client.get(reverse("biometria:imagen", args=[1])).status_code == 403
 
 
@@ -230,6 +238,22 @@ def test_ver_imagen_queda_auditado(client, admin_casos, persona, enlace, sin_col
     assert "no-store" in r["Cache-Control"]
     acceso = AccesoImagen.objects.get()
     assert (acceso.usuario, acceso.imagen) == (admin_casos, imagen)
+
+
+@pytest.mark.parametrize("dano", ["falta", "alterada"])
+def test_imagen_no_disponible_responde_404_sin_registrar_acceso(client, admin_casos, settings,
+                                                              dano):
+    archivo = cifrado.guardar_cifrado(b"\xff\xd8 imagen ficticia", "enrolamiento/x")
+    imagen = ImagenCifrada.objects.create(tipo="CEDULA", ruta_archivo=archivo.ruta_relativa,
+                                          sha256=archivo.sha256, tamano_bytes=1)
+    ruta = cifrado._ruta_absoluta(archivo.ruta_relativa)
+    if dano == "falta":
+        ruta.unlink()
+    else:
+        ruta.write_bytes(cifrado.cifrar(b"otra imagen"))  # el hash ya no coincide
+    client.force_login(admin_casos)
+    assert client.get(reverse("biometria:imagen", args=[imagen.pk])).status_code == 404
+    assert not AccesoImagen.objects.exists()
 
 
 def test_revision_manual(client, admin_casos, persona, enlace, sin_cola):

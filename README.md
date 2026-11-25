@@ -109,7 +109,36 @@ La cadena de envío es WhatsApp → SMS → correo, partiendo por el canal prefe
 
 - **WhatsApp:** Evolution API (no oficial, solo para el piloto). Completar `WHATSAPP_URL`, `WHATSAPP_API_KEY` y `WHATSAPP_INSTANCIA` en `.env`.
 - **SMS:** SMS Gateway for Android en modo servidor local. Completar `SMS_URL`, `SMS_USUARIO` y `SMS_CLAVE`.
-- **Enlaces:** se arman con `SITIO_URL`. Para abrirlos en el celular, poner ahí la URL pública del túnel y reiniciar `qcluster`.
+- **Enlaces:** se arman con `SITIO_URL`. Con `scripts\tunel.ps1` se usa automáticamente la dirección pública del túnel.
+
+### Priorización para Carabineros (Sprint 3)
+
+Pantallas en `/priorizacion/`, solo para el rol *Funcionario de Carabineros*:
+
+| Pantalla | Ruta |
+|---|---|
+| Listado priorizado, con filtros por fecha, comuna y prioridad | `/priorizacion/` |
+| Exportación del listado en CSV (queda auditada) | `/priorizacion/exportar.csv` |
+| Mapa con domicilio, geocerca y última ubicación reportada | `/priorizacion/mapa/` |
+| Registro y edición de visitas presenciales (cada funcionario edita solo las suyas) | `/priorizacion/visitas/` |
+| Revisión manual de verificaciones con falla biométrica | `/priorizacion/revision/` |
+| Indicadores y reducción de visitas a cumplidores | `/priorizacion/indicadores/` |
+
+El motor de reglas (`apps/priorizacion/reglas.py`, versión 1) clasifica cada control al cerrarse: al completarse, al vencer o cuando se reutiliza su enlace. Evalúa las reglas en orden y guarda la primera que aplica, con su versión y las entradas evaluadas:
+
+| Orden | Regla | Condición | Resultado | Prioridad |
+|---|---|---|---|---|
+| 1 | R-SEG-01 | Se intentó reutilizar el enlace | Alerta de seguridad | Alta |
+| 2 | R-TMP-01 | Venció, o la selfie llegó después de la ventana | No verificó a tiempo | Alta |
+| 3 | R-GEO-01 | Fuera de la geocerca y rostro aceptado | Fuera de la geocerca | Alta |
+| 4 | R-MIX-01 | Fuera de la geocerca y rostro no aceptado | Fuera de la geocerca y falla biométrica | Alta |
+| 5 | R-BIO-01 | Dentro de la geocerca y rostro no aceptado | Falla biométrica | Media |
+| 6 | R-PRE-01 | Precisión del GPS sobre 100 m | GPS de baja precisión | Media |
+| 7 | R-OK-01 | Dentro de la geocerca, rostro aceptado y a tiempo | Cumplimiento verificado | Baja |
+
+En la revisión manual, confirmar la identidad deja el caso como R-MAN-01 (verificado si estaba dentro de la geocerca y alerta de GPS si estaba fuera) y conserva la regla original.
+
+**Reducción de visitas a cumplidores (OE3)** = 1 − visitas con la persona presente ÷ (controles verificados + visitas con la persona presente). Supone que sin el SVR se visitaría a todos los cumplidores y que un control verificado corresponde a una persona que cumple.
 
 ### Probar en el celular (túnel HTTPS con cloudflared)
 
@@ -129,7 +158,7 @@ Los navegadores solo permiten usar la cámara y el GPS en sitios HTTPS (o en `lo
 
 3. Abrir en el celular la dirección `https://….trycloudflare.com` que aparece en la salida.
 
-El script levanta el servidor, el procesador de tareas y el túnel. `Ctrl+C` cierra los tres. La dirección cambia cada vez que se inicia. Mientras el túnel está abierto el sitio es accesible desde internet: en modo túnel se desactiva `DEBUG` y las cookies viajan solo por HTTPS, pero conviene cerrarlo al terminar cada prueba.
+El script abre primero el túnel y luego levanta el servidor y el procesador de tareas con `SITIO_URL` apuntando a la dirección pública, así los enlaces enviados abren en el celular. También inicia Mailpit si no estaba corriendo. `Ctrl+C` cierra todo lo que abrió. La dirección cambia cada vez que se inicia. Mientras el túnel está abierto el sitio es accesible desde internet: en modo túnel se desactiva `DEBUG` y las cookies viajan solo por HTTPS, pero conviene cerrarlo al terminar cada prueba.
 
 ### Problema conocido de XAMPP
 
@@ -152,7 +181,7 @@ Las pruebas crean y eliminan su propia base de datos (`test_svr_db`).
 | Rol | Puede |
 |---|---|
 | Administrador de casos (Carabineros) | Dar de alta y de baja a personas, ver enrolamientos e imágenes biométricas (con auditoría) |
-| Funcionario de Carabineros | Ver el listado priorizado, lanzar verificaciones aleatorias y registrar visitas presenciales |
+| Funcionario de Carabineros | Ver el listado priorizado, el mapa y los indicadores; lanzar verificaciones aleatorias; registrar visitas presenciales; resolver la revisión manual de verificaciones (viendo las imágenes, con auditoría) |
 | Persona controlada | No tiene cuenta: accede solo mediante el enlace de verificación |
 
 ## Protección de datos (Ley N.º 21.719)

@@ -4,13 +4,15 @@
 - Internas: generar el enlace, ver imágenes con auditoría y resolver revisiones manuales.
 """
 import io
+import logging
 
 import qrcode
 import qrcode.image.svg
+from cryptography.fernet import InvalidToken
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
@@ -25,6 +27,8 @@ from apps.verificacion.models import InstanciaControl
 from . import enrolamiento as reglas
 from . import servicio
 from .models import Enrolamiento, ImagenCifrada
+
+logger = logging.getLogger(__name__)
 
 # --- Públicas -------------------------------------------------------------------------
 
@@ -168,13 +172,22 @@ def generar_enlace(request, persona_pk):
 
 
 @require_GET
-@roles.rol_requerido(roles.ADMIN_CASOS)
+@roles.rol_requerido(roles.ADMIN_CASOS, roles.CARABINEROS)  # Carabineros: revisión S3-06
 def ver_imagen(request, pk):
     """Imagen biométrica descifrada; cada visualización queda auditada (Ley 21.719)."""
     if not request.user.has_perm("biometria.ver_imagen_biometrica"):
         raise PermissionDenied
     imagen = get_object_or_404(ImagenCifrada, pk=pk, eliminada_en__isnull=True)
-    datos = cifrado.leer_cifrado(imagen.ruta_archivo, imagen.sha256)
+    try:
+        datos = cifrado.leer_cifrado(imagen.ruta_archivo, imagen.sha256)
+    except FileNotFoundError:
+        # El registro existe pero el archivo cifrado no: se informa sin romper la página
+        logger.warning("Falta el archivo cifrado de la imagen %s", imagen.pk)
+        raise Http404("La imagen no está disponible.")
+    except (InvalidToken, ValueError):
+        # No se pudo descifrar o el hash no coincide: posible alteración o clave distinta
+        logger.error("La imagen %s no se pudo descifrar o no coincide con su hash", imagen.pk)
+        raise Http404("La imagen no está disponible.")
     AccesoImagen.objects.create(usuario=request.user, imagen=imagen, ip=ip_cliente(request),
                                 motivo=request.GET.get("motivo", "Revisión del enrolamiento")[:200])
     respuesta = HttpResponse(datos, content_type="image/jpeg")

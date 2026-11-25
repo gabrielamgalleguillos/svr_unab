@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block titulo %}Mapa de fiscalización{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+  <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-map-location-dot mr-2 text-primario-600"></i>Mapa de fiscalización del {{ filtros.fecha|date:"d-m-Y" }}</h2>
+  <div class="flex flex-wrap gap-2 items-center">
+    {% include "priorizacion/_filtros.html" %}
+    <a href="{% url 'priorizacion:listado' %}{% if consulta %}?{{ consulta }}{% endif %}" class="boton-secundario"><i class="fas fa-list mr-1"></i> Listado</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+  <div class="bg-white rounded-xl shadow-sm p-4 lg:col-span-3">
+    <div id="mapa" class="h-[34rem] rounded-xl border"></div>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm p-5 space-y-4 text-sm">
+    <h3 class="font-semibold text-gray-700"><i class="fas fa-route mr-2 text-primario-600"></i>Casos para visitar</h3>
+    <p class="text-xs text-gray-500">Prioridad alta y media, en orden. Haga clic para ubicarlos en el mapa.</p>
+    <ol class="space-y-2">
+      {% for f in filas %}{% if f.prioridad == "ALTA" or f.prioridad == "MEDIA" %}
+      <li>
+        <button type="button" class="w-full text-left rounded-lg border px-3 py-2 hover:bg-gray-50" data-caso="{{ f.persona.pk }}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium text-xs">{{ f.persona.nombre_completo }}</span>
+            {% include "priorizacion/_prioridad.html" with prioridad=f.prioridad %}
+          </div>
+          <p class="text-xs text-gray-400">{% if f.domicilio %}{{ f.domicilio.comuna }} · {% endif %}{{ f.clasificacion.get_resultado_display }}</p>
+        </button>
+      </li>
+      {% endif %}{% empty %}
+      <li class="text-xs text-gray-400">No hay casos para estos filtros.</li>
+      {% endfor %}
+    </ol>
+    <div class="border-t pt-3 space-y-1 text-xs text-gray-600">
+      <p><span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-2"></span>Alta ({{ conteo.ALTA }})</p>
+      <p><span class="inline-block w-3 h-3 rounded-full bg-amber-500 mr-2"></span>Media ({{ conteo.MEDIA }})</p>
+      <p><span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-2"></span>Baja ({{ conteo.BAJA }})</p>
+      <p><span class="inline-block w-3 h-3 rounded-full bg-gray-400 mr-2"></span>Pendiente ({{ conteo.PENDIENTE }})</p>
+      <p><i class="fas fa-location-crosshairs text-gray-700 mr-2"></i>Última ubicación reportada</p>
+      <p><span class="inline-block w-3 h-3 rounded-full border-2 border-primario-600 mr-2"></span>Geocerca del domicilio</p>
+    </div>
+  </div>
+</div>
+{{ puntos|json_script:"datos-puntos" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Mapa de fiscalización (S3-03): domicilio, geocerca y última ubicación reportada
+(function () {
+  const puntos = JSON.parse(document.getElementById('datos-puntos').textContent);
+  const colores = { ALTA: '#ef4444', MEDIA: '#f59e0b', BAJA: '#22c55e', PENDIENTE: '#9ca3af' };
+  const mapa = L.map('mapa').setView([-33.45, -70.66], 11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap',
+  }).addTo(mapa);
+
+  // El texto de las ventanas se arma con nodos, no con HTML, para no interpretar los datos
+  function ventana(lineas) {
+    const div = document.createElement('div');
+    lineas.forEach((texto, i) => {
+      const linea = document.createElement(i === 0 ? 'strong' : 'div');
+      linea.textContent = texto;
+      div.appendChild(linea);
+    });
+    return div;
+  }
+
+  const marcadores = {};
+  const limites = [];
+  puntos.forEach(p => {
+    const casa = [p.lat, p.lon];
+    limites.push(casa);
+    L.circle(casa, { radius: p.radio, color: '#4338ca', weight: 1, fillOpacity: 0.1 }).addTo(mapa);
+    marcadores[p.id] = L.circleMarker(casa, {
+      radius: 9, color: '#fff', weight: 2, fillColor: colores[p.prioridad], fillOpacity: 1,
+    }).addTo(mapa).bindPopup(ventana([
+      p.nombre, `${p.direccion}, ${p.comuna}`, p.resultado,
+      p.regla ? `Regla ${p.regla}` : '',
+    ]));
+    if (p.ultima) {
+      const reportada = [p.ultima.lat, p.ultima.lon];
+      limites.push(reportada);
+      L.polyline([casa, reportada], { color: colores[p.prioridad], dashArray: '4 4', weight: 2 }).addTo(mapa);
+      L.marker(reportada, {
+        icon: L.divIcon({ className: '', html: '<i class="fas fa-location-crosshairs" style="font-size:18px;color:#111827"></i>', iconSize: [18, 18] }),
+      }).addTo(mapa).bindPopup(ventana([
+        `Última ubicación de ${p.nombre}`, p.ultima.hora,
+        p.ultima.distancia !== null ? `${p.ultima.distancia} m del domicilio` : '',
+        p.ultima.precision !== null ? `Precisión ± ${Math.round(p.ultima.precision)} m` : '',
+      ]));
+    }
+  });
+  if (limites.length) mapa.fitBounds(limites, { padding: [40, 40], maxZoom: 16 });
+
+  document.querySelectorAll('[data-caso]').forEach(boton => boton.addEventListener('click', () => {
+    const marcador = marcadores[boton.dataset.caso];
+    if (!marcador) return;
+    mapa.setView(marcador.getLatLng(), 16);
+    marcador.openPopup();
+  }));
+})();
+</script>
+{% endblock %}

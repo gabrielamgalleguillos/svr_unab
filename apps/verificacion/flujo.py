@@ -94,6 +94,9 @@ def _decidir(intento: IntentoVerificacion, coincide: bool, definitivo: bool = Fa
         instancia.estado = InstanciaControl.Estado.COMPLETADA
         instancia.save(update_fields=["estado"])
     intento.save()
+    if intento.finalizado_en:
+        from apps.priorizacion import reglas
+        reglas.clasificar(intento.token.instancia)  # motor de reglas (S3-01)
 
 
 def estado_publico(intento: IntentoVerificacion) -> str:

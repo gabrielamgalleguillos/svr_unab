@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}Visitas presenciales{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b flex items-center justify-between flex-wrap gap-3">
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-clipboard-check mr-2 text-primario-600"></i>Visitas presenciales de los últimos 30 días</h2>
+    <a href="{% url 'priorizacion:listado' %}" class="boton-secundario"><i class="fas fa-ranking-star mr-1"></i> Listado priorizado</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr>
+          <th class="px-4 py-3 text-left">Fecha</th>
+          <th class="px-4 py-3 text-left">Persona</th>
+          <th class="px-4 py-3 text-left">Resultado</th>
+          <th class="px-4 py-3 text-left">Alerta</th>
+          <th class="px-4 py-3 text-left">Funcionario</th>
+          <th class="px-4 py-3 text-center">Acción</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for v in visitas %}
+        <tr class="hover:bg-gray-50 align-top">
+          <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ v.fecha_visita|date:"d-m-Y H:i" }}</td>
+          <td class="px-4 py-3 font-medium">{{ v.persona.nombre_completo }}</td>
+          <td class="px-4 py-3">{{ v.get_resultado_display }}{% if v.observaciones %}<p class="text-xs text-gray-500 max-w-sm">{{ v.observaciones|truncatechars:120 }}</p>{% endif %}</td>
+          <td class="px-4 py-3 text-xs">{% if v.clasificacion %}<span class="font-mono text-primario-700">{{ v.clasificacion.regla_codigo }}</span> · {{ v.clasificacion.get_resultado_display }}{% else %}<span class="text-gray-400">Sin alerta asociada</span>{% endif %}</td>
+          <td class="px-4 py-3 text-gray-600">{{ v.funcionario.nombre_completo|default:v.funcionario.email }}</td>
+          <td class="px-4 py-3 text-center">
+            {% if v.funcionario_id == user.pk %}<a href="{% url 'priorizacion:visita_editar' v.pk %}" class="text-primario-700 hover:underline text-xs font-semibold"><i class="fas fa-pen mr-1"></i>Editar</a>{% else %}<span class="text-xs text-gray-400"><i class="fas fa-lock mr-1"></i>De otro funcionario</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">Aún no hay visitas registradas. Se registran desde el listado priorizado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
