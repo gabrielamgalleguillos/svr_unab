@@ -33,7 +33,7 @@
       <tbody class="divide-y">
         {% for u in pagina %}
         <tr class="hover:bg-gray-50">
-          <td class="px-4 py-3 font-medium text-gray-800">{{ u.nombre_completo|default:"—" }}{% if u.codigo_funcionario %}<span class="block text-xs text-gray-400">Código {{ u.codigo_funcionario }}</span>{% endif %}</td>
+          <td class="px-4 py-3 font-medium text-gray-800">{{ u.nombre_completo|default:"—" }}</td>
           <td class="px-4 py-3 text-gray-600">{{ u.email }}</td>
           <td class="px-4 py-3">
             <span class="insignia {% if u.is_superuser %}bg-primario-100 text-primario-700{% elif u.rol == 'Administrador de casos' %}bg-amber-100 text-amber-700{% elif u.rol == 'Funcionario de Carabineros' %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-500{% endif %}">{{ u.rol }}</span>

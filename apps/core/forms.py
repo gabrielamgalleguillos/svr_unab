@@ -38,9 +38,8 @@ class UsuarioForm(forms.ModelForm):
 
     class Meta:
         model = Usuario
-        fields = ["nombre_completo", "email", "codigo_funcionario", "is_active"]
+        fields = ["nombre_completo", "email", "is_active"]
         labels = {"nombre_completo": "Nombre completo", "email": "Correo electrónico (para ingresar)",
-                  "codigo_funcionario": "Código de funcionario (opcional)",
                   "is_active": "Cuenta activa"}
 
     def __init__(self, *args, **kwargs):

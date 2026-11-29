@@ -31,11 +31,6 @@
         {{ form.email }}
         {% for error in form.email.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
       </div>
-      <div>
-        <label class="etiqueta" for="{{ form.codigo_funcionario.id_for_label }}">{{ form.codigo_funcionario.label }}</label>
-        {{ form.codigo_funcionario }}
-        {% for error in form.codigo_funcionario.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
-      </div>
       {% if form.is_active %}
       <div class="sm:col-span-2">
         <label class="inline-flex items-center gap-2 text-sm text-gray-700">{{ form.is_active }} {{ form.is_active.label }}</label>

@@ -208,7 +208,7 @@ def test_generar_enlace_muestra_qr_y_anula_el_anterior(client, admin_casos, pers
     url = reverse("biometria:generar_enlace", args=[persona.pk])
     primera = client.post(url).content.decode()
     segunda = client.post(url).content.decode()
-    assert "<svg" in segunda and "/enrolamiento/" in segunda
+    assert "<svg" in segunda and 'id="enlace"' not in segunda  # solo QR y envío, sin el enlace visible
     assert persona.instancias.filter(tokens__estado="ACTIVO").count() == 1
     assert primera != segunda
 

@@ -28,12 +28,10 @@
   <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-red-500">
     <p class="text-xs text-gray-500 uppercase font-semibold">Visitas realizadas</p>
     <p class="text-3xl font-bold text-red-600">{{ visitas }}</p>
-    <p class="text-xs text-gray-400">sin el SVR habrían sido {{ instancias }}</p>
   </div>
   <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-amber-500">
     <p class="text-xs text-gray-500 uppercase font-semibold">Reducción de visitas a cumplidores</p>
     <p class="text-3xl font-bold text-amber-600">{% if reduccion is None %}–{% else %}{{ reduccion }} %{% endif %}</p>
-    <p class="text-xs text-gray-400">Meta del OE3: 40 % o más</p>
   </div>
 </div>
 

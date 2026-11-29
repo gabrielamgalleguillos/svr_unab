@@ -8,11 +8,6 @@
 
   <div class="inline-block p-3 border rounded-xl bg-white">{{ qr|safe }}</div>
 
-  <div class="flex gap-2">
-    <input id="enlace" class="campo font-mono text-xs" value="{{ url }}" readonly>
-    <button type="button" id="btn-copiar" class="boton-primario whitespace-nowrap"><i class="fas fa-copy mr-1"></i> Copiar</button>
-  </div>
-
   <div class="border-t pt-4 space-y-3">
     {% if telefono %}
     <p class="text-sm text-gray-600">Enviar el enlace al celular de la persona ({{ telefono }}):</p>
@@ -24,13 +19,13 @@
     </form>
     <p id="resultado-envio" class="hidden text-sm rounded-xl px-4 py-2"></p>
     {% else %}
-    <p class="text-sm text-gray-500">La persona no tiene celular registrado: entregue el enlace o el código QR en persona.</p>
+    <p class="text-sm text-gray-500">La persona no tiene celular registrado: muéstrele el código QR para que lo escanee.</p>
     {% endif %}
   </div>
 
   {% if es_local %}
   <p class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-left">
-    <i class="fas fa-triangle-exclamation mr-1"></i> Este enlace apunta a <b>localhost</b> y no abrirá en un celular. Para probar desde un teléfono, genere el enlace entrando al sistema por la dirección del túnel (<span class="font-mono">scripts\tunel.ps1</span>).
+    <i class="fas fa-triangle-exclamation mr-1"></i> El código QR apunta a <b>localhost</b> y no abrirá en un celular. Para probar desde un teléfono, genere el enlace entrando al sistema por la dirección del túnel (<span class="font-mono">scripts\tunel.ps1</span>).
   </p>
   {% endif %}
 
@@ -41,12 +36,6 @@
 
 {% block scripts %}
 <script>
-document.getElementById('btn-copiar').addEventListener('click', async function () {
-  const campo = document.getElementById('enlace');
-  try { await navigator.clipboard.writeText(campo.value); } catch (e) { campo.select(); document.execCommand('copy'); }
-  this.innerHTML = '<i class="fas fa-check mr-1"></i> Copiado';
-});
-
 const formEnvio = document.getElementById('form-envio');
 if (formEnvio) {
   const resultado = document.getElementById('resultado-envio');
