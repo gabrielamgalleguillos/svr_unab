@@ -6,11 +6,13 @@ from apps.core.run import formatear_run, normalizar_run, validador_run
 
 
 class PersonaControlada(models.Model):
-    """Persona sujeta a remisión condicional o reclusión nocturna. No tiene cuenta."""
+    """Persona en reclusión parcial nocturna controlada por Carabineros. No tiene cuenta.
+
+    La remisión condicional queda fuera del alcance: la controla Gendarmería mediante la
+    presentación mensual del condenado (decisión del 24-11-2026, informe sección 2.4)."""
 
     class TipoPena(models.TextChoices):
-        REMISION_CONDICIONAL = "REMISION_CONDICIONAL", "Remisión condicional"
-        RECLUSION_NOCTURNA = "RECLUSION_NOCTURNA", "Reclusión nocturna"
+        RECLUSION_NOCTURNA = "RECLUSION_NOCTURNA", "Reclusión parcial nocturna"
 
     class Canal(models.TextChoices):
         WHATSAPP = "WHATSAPP", "WhatsApp"
@@ -28,7 +30,8 @@ class PersonaControlada(models.Model):
     apellidos = models.CharField(max_length=100)
     telefono = models.CharField("teléfono", max_length=15, help_text="Formato +569XXXXXXXX")
     email = models.EmailField("correo electrónico", blank=True)
-    tipo_pena = models.CharField(max_length=20, choices=TipoPena.choices)
+    tipo_pena = models.CharField(max_length=20, choices=TipoPena.choices,
+                                 default=TipoPena.RECLUSION_NOCTURNA, editable=False)
     hora_inicio_control = models.TimeField("inicio del horario de control")
     hora_fin_control = models.TimeField("fin del horario de control")
     canal_preferido = models.CharField(max_length=8, choices=Canal.choices, default=Canal.WHATSAPP)
@@ -120,7 +123,7 @@ class Domicilio(models.Model):
 
 
 class LoteImportacion(models.Model):
-    """Carga masiva de personas desde un archivo CSV (se procesa en segundo plano)."""
+    """Carga masiva de personas desde una planilla Excel (se procesa en segundo plano)."""
 
     class Estado(models.TextChoices):
         EN_COLA = "EN_COLA", "En cola"
@@ -159,7 +162,7 @@ class MovimientoPersona(models.Model):
 
     class Tipo(models.TextChoices):
         ALTA_MANUAL = "ALTA_MANUAL", "Alta manual"
-        ALTA_CSV = "ALTA_CSV", "Alta por CSV"
+        ALTA_CSV = "ALTA_CSV", "Alta por importación Excel"
         EDICION = "EDICION", "Edición"
         BAJA = "BAJA", "Baja"
 

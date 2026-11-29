@@ -110,6 +110,7 @@ def validar_run(request, valor):
         instancia.estado = InstanciaControl.Estado.EN_CURSO
         instancia.save(update_fields=["estado"])
     request.session[_clave_sesion(token)] = {"run_ok": True, "intento": intento.pk}
+    biometria.encolar_precalentamiento()  # el modelo se carga mientras comparte la ubicación
     paso = "ubicacion" if intento.latitud is None else "selfie"
     return JsonResponse({"paso": "procesando" if intento.procesando else paso})
 

@@ -4,12 +4,15 @@ El navegador solo guía la captura; el resultado se calcula siempre aquí.
 Configuración elegida en S1-00 (ver BIOMETRIA_* en settings/base.py).
 """
 import io
+import logging
 import time
 from dataclasses import dataclass
 
 import numpy as np
 from django.conf import settings
 from PIL import Image, ImageOps, UnidentifiedImageError
+
+logger = logging.getLogger(__name__)
 
 FORMATOS_PERMITIDOS = {"JPEG", "PNG", "WEBP"}
 
@@ -104,6 +107,32 @@ def comparar(referencia_jpeg: bytes, selfie_jpeg: bytes,
                      duracion_ms=_ms(inicio), detector_cedula=detector_cedula,
                      error="" if real else "La selfie no superó la prueba anti-suplantación.",
                      **base)
+
+
+def precalentar() -> None:
+    """Tarea de django-q2: carga TensorFlow y los modelos en el proceso que la ejecuta.
+
+    La primera comparación de cada proceso tardaba decenas de segundos en cargarlos; al
+    encolar esta tarea cuando la persona empieza (consentimiento o RUN), la carga ocurre
+    mientras ella toma las fotos. DeepFace guarda los modelos en memoria por proceso.
+    """
+    from deepface import DeepFace
+
+    vacia = np.full((224, 224, 3), 128, dtype=np.uint8)
+    DeepFace.build_model(settings.BIOMETRIA_MODELO)
+    for detector in {settings.BIOMETRIA_DETECTOR, *settings.BIOMETRIA_DETECTORES_CEDULA}:
+        try:
+            DeepFace.extract_faces(vacia, detector_backend=detector, enforce_detection=False,
+                                   anti_spoofing=detector == settings.BIOMETRIA_DETECTOR)
+        except Exception:  # noqa: BLE001 - es solo una carga anticipada
+            logger.debug("No se pudo precargar el detector %s", detector)
+
+
+def encolar_precalentamiento() -> None:
+    """Una tarea por proceso de la cola, para que cualquiera quede listo."""
+    from django_q.tasks import async_task
+    for _ in range(settings.Q_CLUSTER.get("workers", 1)):
+        async_task("apps.biometria.servicio.precalentar", task_name="precalentar-biometria")
 
 
 def _mayor(caras: list[dict]) -> dict:

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Cambiar contraseña{% endblock %}
+
+{% block contenido %}
+<form method="post" novalidate class="space-y-6 max-w-xl">
+  {% csrf_token %}
+  <div class="flex items-center justify-between flex-wrap gap-3">
+    <h2 class="font-bold text-gray-800 text-xl"><i class="fas fa-key mr-2 text-primario-600"></i>Cambiar contraseña</h2>
+    <div class="flex gap-2">
+      <a href="{% url 'core:usuarios' %}" class="boton-secundario">Cancelar</a>
+      <button type="submit" class="boton-primario"><i class="fas fa-floppy-disk mr-1"></i> Guardar</button>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+    <p class="text-sm text-gray-600">Cuenta de <b>{{ usuario_editado.nombre_completo }}</b> ({{ usuario_editado.email }}).</p>
+    <div>
+      <label class="etiqueta" for="{{ form.clave.id_for_label }}">{{ form.clave.label }}</label>
+      {{ form.clave }}
+      {% for error in form.clave.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+    </div>
+    <div>
+      <label class="etiqueta" for="{{ form.clave2.id_for_label }}">{{ form.clave2.label }}</label>
+      {{ form.clave2 }}
+      {% for error in form.clave2.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+    </div>
+    <p class="text-xs text-gray-400">Al menos 10 caracteres. El cambio queda registrado en la auditoría.</p>
+  </div>
+</form>
+{% endblock %}

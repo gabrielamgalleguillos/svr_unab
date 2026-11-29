@@ -11,13 +11,13 @@
   const PRECISION_BUENA_M = 30;   // deja de esperar al GPS con esta precisión
   const ESPERA_GPS_MS = 15000;    // o después de este tiempo, con la mejor lectura
 
-  let flujoVideo = null;
+  let vida = null;
   let modelosListos = null;
 
   // ---------- utilidades ----------
   function mostrar(paso) {
     document.querySelectorAll('.paso').forEach((s) => s.classList.toggle('activo', s.dataset.paso === paso));
-    if (paso !== 'selfie') detenerCamara();
+    if (paso !== 'selfie' && vida) { vida.detener(); vida = null; }
     if (paso === 'selfie') iniciarSelfie();
     if (paso === 'procesando') consultarEstado();
     window.scrollTo(0, 0);
@@ -48,15 +48,6 @@
       ]);
     }
     return modelosListos;
-  }
-
-  function aJpeg(fuente, ancho, alto, max = 1280) {
-    const escala = Math.min(1, max / Math.max(ancho, alto));
-    const lienzo = document.createElement('canvas');
-    lienzo.width = Math.round(ancho * escala);
-    lienzo.height = Math.round(alto * escala);
-    lienzo.getContext('2d').drawImage(fuente, 0, 0, lienzo.width, lienzo.height);
-    return new Promise((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.9));
   }
 
   // ---------- 1. RUN ----------
@@ -111,86 +102,18 @@
     }
   });
 
-  // ---------- 3. selfie con prueba de vida ----------
-  const RETOS = ['centrar', 'parpadeo', 'giro'];
-
-  function marcarReto(nombre) {
-    document.querySelector(`[data-reto="${nombre}"]`).className = 'insignia bg-green-100 text-green-700';
+  // ---------- 3. selfie con prueba de vida (prueba_vida.js) ----------
+  function iniciarSelfie() {
+    if (vida) vida.detener();
+    vida = new PruebaDeVida({
+      video: $('video'), marco: $('marco'), instruccion: $('instruccion'), botonManual: $('btn-manual'),
+      cargarModelos, alCapturar: enviarSelfie,
+    });
+    vida.iniciar();
   }
 
-  function distancia(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
-
-  // Relación de aspecto del ojo: baja bruscamente cuando el ojo se cierra
-  function aperturaOjo(ojo) {
-    return (distancia(ojo[1], ojo[5]) + distancia(ojo[2], ojo[4])) / (2 * distancia(ojo[0], ojo[3]));
-  }
-
-  function detenerCamara() {
-    if (flujoVideo) flujoVideo.getTracks().forEach((t) => t.stop());
-    flujoVideo = null;
-  }
-
-  async function iniciarSelfie() {
-    RETOS.forEach((r) => { document.querySelector(`[data-reto="${r}"]`).className = 'insignia bg-gray-100 text-gray-500'; });
-    $('btn-manual').classList.add('hidden');
-    const video = $('video');
-    try {
-      flujoVideo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 } }, audio: false });
-      video.srcObject = flujoVideo;
-      await video.play();
-    } catch (e) {
-      $('instruccion').textContent = 'No se pudo abrir la cámara. Revise que el navegador tenga permiso.';
-      return;
-    }
-    // Si la guía no funciona en este teléfono, se permite sacar la foto a mano tras 30 s
-    const respaldo = setTimeout(() => $('btn-manual').classList.remove('hidden'), 30000);
-    $('btn-manual').onclick = () => { clearTimeout(respaldo); capturar(video); };
-
-    try { await cargarModelos(); } catch (e) { $('btn-manual').classList.remove('hidden'); return; }
-
-    const opciones = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
-    const instrucciones = ['Ubique su rostro dentro del óvalo', 'Parpadee una vez', 'Gire lentamente la cabeza hacia un lado', 'Mire de frente a la cámara'];
-    let reto = 0;
-    let aperturaMax = 0;
-    let ojosCerrados = false;
-
-    async function ciclo() {
-      if (!flujoVideo) return;
-      const r = await faceapi.detectSingleFace(video, opciones).withFaceLandmarks(true);
-      $('instruccion').textContent = instrucciones[reto];
-      if (r) {
-        const caja = r.detection.box;
-        const lm = r.landmarks;
-        const centrada = caja.width / video.videoWidth > 0.3
-          && Math.abs(caja.x + caja.width / 2 - video.videoWidth / 2) < video.videoWidth * 0.15;
-        const ojoIzq = lm.getLeftEye();
-        const ojoDer = lm.getRightEye();
-        const apertura = (aperturaOjo(ojoIzq) + aperturaOjo(ojoDer)) / 2;
-        // Posición de la nariz entre los extremos de los ojos: ~0,5 de frente
-        const nariz = lm.getNose()[3];
-        const giro = (nariz.x - ojoIzq[0].x) / (ojoDer[3].x - ojoIzq[0].x);
-
-        if (reto === 0 && centrada) { marcarReto('centrar'); reto = 1; }
-        else if (reto === 1) {
-          aperturaMax = Math.max(aperturaMax, apertura);
-          if (apertura < aperturaMax * 0.7) ojosCerrados = true;
-          else if (ojosCerrados && apertura > aperturaMax * 0.85) { marcarReto('parpadeo'); reto = 2; }
-        } else if (reto === 2 && (giro < 0.3 || giro > 0.7)) { marcarReto('giro'); reto = 3; }
-        else if (reto === 3 && centrada && giro > 0.4 && giro < 0.6 && apertura > aperturaMax * 0.8) {
-          clearTimeout(respaldo);
-          capturar(video);
-          return;
-        }
-      }
-      setTimeout(ciclo, 120);
-    }
-    ciclo();
-  }
-
-  async function capturar(video) {
-    $('instruccion').textContent = 'Foto tomada';
-    const foto = await aJpeg(video, video.videoWidth, video.videoHeight);
-    detenerCamara();
+  async function enviarSelfie(foto) {
+    vida = null;
     const datos = new FormData();
     datos.append('selfie', foto, 'selfie.jpg');
     try {

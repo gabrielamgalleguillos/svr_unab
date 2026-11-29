@@ -28,20 +28,25 @@ def destinos(persona) -> list[tuple[str, str]]:
     return [(c, direccion[c]) for c in orden if direccion[c]]
 
 
+def enviar_por_canal(instancia, token, canal: str, destino: str, mensaje: str):
+    """Un intento por un canal; queda registrado en la bitácora aunque falle."""
+    proveedor = canales.obtener(canal)
+    resultado = (proveedor.enviar(destino, mensaje) if proveedor
+                 else canales.ResultadoEnvio(False, Envio.Estado.FALLIDO,
+                                             error="Canal sin configurar"))
+    Envio.objects.create(
+        instancia=instancia, token=token, canal=canal,
+        destino_enmascarado=enmascarar(destino),
+        numero_intento=instancia.envios.filter(canal=canal).count() + 1,
+        estado=resultado.estado, id_externo=resultado.id_externo, error=resultado.error,
+        enviado_en=timezone.now())
+    return resultado
+
+
 def enviar_enlace(instancia, token, mensaje: str) -> bool:
     """Prueba cada canal hasta el primero que acepte el mensaje; cada intento queda registrado."""
     for canal, destino in destinos(instancia.persona):
-        proveedor = canales.obtener(canal)
-        resultado = (proveedor.enviar(destino, mensaje) if proveedor
-                     else canales.ResultadoEnvio(False, Envio.Estado.FALLIDO,
-                                                 error="Canal sin configurar"))
-        Envio.objects.create(
-            instancia=instancia, token=token, canal=canal,
-            destino_enmascarado=enmascarar(destino),
-            numero_intento=instancia.envios.filter(canal=canal).count() + 1,
-            estado=resultado.estado, id_externo=resultado.id_externo, error=resultado.error,
-            enviado_en=timezone.now())
-        if resultado.ok:
+        if enviar_por_canal(instancia, token, canal, destino, mensaje).ok:
             return True
     return False
 

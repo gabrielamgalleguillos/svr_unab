@@ -6,7 +6,10 @@
   <div class="px-6 py-4 border-b flex items-center justify-between flex-wrap gap-3">
     <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-users mr-2 text-primario-600"></i>Personas controladas</h2>
     {% if es_admin_casos %}
-    <a href="{% url 'personas:crear' %}" class="boton-primario"><i class="fas fa-user-plus mr-1"></i> Agregar</a>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'personas:importar' %}" class="boton-secundario"><i class="fas fa-file-excel mr-1"></i> Importar Excel</a>
+      <a href="{% url 'personas:crear' %}" class="boton-primario"><i class="fas fa-user-plus mr-1"></i> Agregar</a>
+    </div>
     {% endif %}
   </div>
 
@@ -18,10 +21,6 @@
     <select name="estado" class="campo" onchange="this.form.submit()">
       <option value="">Vigentes (todas menos bajas)</option>
       {% for valor, nombre in estados %}<option value="{{ valor }}" {% if valor == estado %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
-    </select>
-    <select name="tipo" class="campo" onchange="this.form.submit()">
-      <option value="">Todas las penas</option>
-      {% for valor, nombre in tipos %}<option value="{{ valor }}" {% if valor == tipo %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
     </select>
   </form>
 
@@ -70,8 +69,8 @@
   <div class="px-6 py-3 border-t flex items-center justify-between text-sm text-gray-500">
     <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} personas</span>
     <div class="flex gap-2">
-      {% if pagina.has_previous %}<a class="boton-secundario" href="?q={{ q|urlencode }}&estado={{ estado }}&tipo={{ tipo }}&pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
-      {% if pagina.has_next %}<a class="boton-secundario" href="?q={{ q|urlencode }}&estado={{ estado }}&tipo={{ tipo }}&pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+      {% if pagina.has_previous %}<a class="boton-secundario" href="?q={{ q|urlencode }}&estado={{ estado }}&pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+      {% if pagina.has_next %}<a class="boton-secundario" href="?q={{ q|urlencode }}&estado={{ estado }}&pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
     </div>
   </div>
   {% endif %}

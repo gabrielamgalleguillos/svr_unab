@@ -57,8 +57,10 @@
   const puntos = JSON.parse(document.getElementById('datos-puntos').textContent);
   const colores = { ALTA: '#ef4444', MEDIA: '#f59e0b', BAJA: '#22c55e', PENDIENTE: '#9ca3af' };
   const mapa = L.map('mapa').setView([-33.45, -70.66], 11);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; OpenStreetMap',
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    // OSM exige identificar el sitio de origen; solo se envía el dominio, nunca la ruta (con el enlace)
+    referrerPolicy: 'strict-origin-when-cross-origin',
   }).addTo(mapa);
 
   // El texto de las ventanas se arma con nodos, no con HTML, para no interpretar los datos

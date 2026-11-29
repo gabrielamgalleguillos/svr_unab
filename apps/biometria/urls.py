@@ -14,6 +14,8 @@ urlpatterns = [
     path("enrolamiento/<str:valor>/estado/", views.estado, name="estado"),
     # Internas
     path("biometria/personas/<int:persona_pk>/enlace/", views.generar_enlace, name="generar_enlace"),
+    path("biometria/personas/<int:persona_pk>/enlace/enviar/", views.enviar_enlace,
+         name="enviar_enlace"),
     path("biometria/imagen/<int:pk>/", views.ver_imagen, name="imagen"),
     path("biometria/enrolamientos/<int:pk>/revision/", views.resolver_revision, name="revision"),
 ]

@@ -31,12 +31,11 @@ class PersonaForm(forms.ModelForm):
 
     class Meta:
         model = PersonaControlada
-        fields = ["run", "nombres", "apellidos", "telefono", "email", "tipo_pena",
+        fields = ["run", "nombres", "apellidos", "telefono", "email",
                   "hora_inicio_control", "hora_fin_control", "canal_preferido",
                   "fecha_inicio_pena", "fecha_fin_pena"]
         labels = {
             "email": "Correo electrónico (opcional)",
-            "tipo_pena": "Tipo de pena",
             "canal_preferido": "Canal de aviso preferido",
             "fecha_inicio_pena": "Inicio de la pena",
             "fecha_fin_pena": "Término de la pena",
@@ -55,6 +54,9 @@ class PersonaForm(forms.ModelForm):
         for nombre, campo in self.fields.items():
             campo.widget.attrs.setdefault("class", "campo")
             campo.required = nombre != "email"  # todos obligatorios, salvo el correo
+        if not self.instance.pk:  # horario de la reclusión parcial nocturna (Ley 18.216)
+            self.initial.setdefault("hora_inicio_control", "22:00")
+            self.initial.setdefault("hora_fin_control", "06:00")
         if self.instance.pk:  # el RUN identifica a la persona: no se edita
             self.fields["run"].disabled = True
             self.initial["telefono"] = (self.instance.telefono or "").removeprefix(PREFIJO_CELULAR)

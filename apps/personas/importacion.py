@@ -1,17 +1,22 @@
-"""Carga masiva de personas desde CSV (historia S1-02).
+"""Carga masiva de personas desde una planilla Excel .xlsx (historia S1-02).
 
 1. Al subir el archivo se valida cada fila con los mismos formularios del alta manual.
 2. Las filas válidas quedan en el lote y una tarea de django-q2 las geocodifica
    (1 solicitud por segundo) y las da de alta con la misma evidencia que el alta manual.
 """
-import csv
 import io
 import logging
 import unicodedata
-from datetime import datetime
+import zipfile
+from datetime import date, datetime, time
 
 from django.db import transaction
 from django.utils import timezone
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
+from openpyxl.utils.exceptions import InvalidFileException
+from openpyxl.worksheet.datavalidation import DataValidation
 
 from . import servicios
 from .forms import DomicilioForm, PersonaForm
@@ -19,15 +24,15 @@ from .models import LoteImportacion, MovimientoPersona, PersonaControlada
 
 logger = logging.getLogger(__name__)
 
-COLUMNAS = ["run", "nombres", "apellidos", "telefono", "email", "tipo_pena", "hora_inicio",
+COLUMNAS = ["run", "nombres", "apellidos", "telefono", "email", "hora_inicio",
             "hora_fin", "fecha_inicio", "fecha_fin", "canal", "direccion", "comuna", "region",
             "radio"]
-OBLIGATORIAS = {"run", "nombres", "apellidos", "telefono", "tipo_pena", "hora_inicio",
+OBLIGATORIAS = {"run", "nombres", "apellidos", "telefono", "hora_inicio",
                 "hora_fin", "fecha_inicio", "fecha_fin", "direccion", "comuna", "region"}
 MAX_FILAS = 500
 MAX_BYTES = 1024 * 1024
 
-EJEMPLO = ["11.111.111-1", "Persona", "De Prueba", "+56900000000", "", "Reclusión nocturna",
+EJEMPLO = ["11.111.111-1", "Persona", "De Prueba", "+56900000000", "",
            "22:00", "06:00", "01-11-2026", "01-11-2027", "WhatsApp",
            "Avenida Libertador Bernardo O'Higgins 1058", "Santiago", "Metropolitana", "100"]
 
@@ -41,12 +46,12 @@ def _sin_tildes(texto: str) -> str:
     return "".join(c for c in normal if not unicodedata.combining(c)).strip().lower()
 
 
-TIPOS_PENA = {
-    "remision condicional": PersonaControlada.TipoPena.REMISION_CONDICIONAL,
-    "remision_condicional": PersonaControlada.TipoPena.REMISION_CONDICIONAL,
-    "reclusion nocturna": PersonaControlada.TipoPena.RECLUSION_NOCTURNA,
-    "reclusion_nocturna": PersonaControlada.TipoPena.RECLUSION_NOCTURNA,
-}
+# Única pena del alcance. Una columna «tipo_pena» de archivos antiguos se acepta si dice
+# reclusión (parcial) nocturna; cualquier otra pena se rechaza.
+TIPOS_ACEPTADOS = {"", "reclusion nocturna", "reclusion_nocturna", "reclusion parcial nocturna",
+                   "reclusion_parcial_nocturna"}
+MOTIVO_FUERA_DE_ALCANCE = ("Solo se registran personas en reclusión parcial nocturna; la remisión "
+                           "condicional la controla Gendarmería y queda fuera del alcance.")
 CANALES = {"whatsapp": "WHATSAPP", "sms": "SMS", "correo": "CORREO", "email": "CORREO",
            "correo electronico": "CORREO"}
 
@@ -62,24 +67,46 @@ def _fecha_iso(valor: str) -> str:
     return valor
 
 
-def leer_csv(contenido: bytes) -> list[dict]:
+def _texto(valor, columna: str = "") -> str:
+    """Celda de Excel a texto: fechas como 31-12-2026, horas como 22:00 y números sin decimales."""
+    if valor is None:
+        return ""
+    if isinstance(valor, datetime):
+        return valor.strftime("%H:%M") if columna.startswith("hora") else valor.strftime("%d-%m-%Y")
+    if isinstance(valor, date):
+        return valor.strftime("%d-%m-%Y")
+    if isinstance(valor, time):
+        return valor.strftime("%H:%M")
+    if isinstance(valor, float) and valor.is_integer():
+        valor = int(valor)
+    if isinstance(valor, int) and columna == "telefono":
+        return "+" + str(valor)  # Excel borra el «+» si la celda quedó como número
+    return str(valor).strip()
+
+
+def leer_excel(contenido: bytes) -> list[dict]:
+    """Lee la primera hoja de un .xlsx. La primera fila con datos es el encabezado."""
     if len(contenido) > MAX_BYTES:
         raise ErrorArchivo("El archivo supera 1 MB.")
     try:
-        texto = contenido.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        texto = contenido.decode("latin-1")  # CSV guardado por Excel en Windows
-    primera_linea = texto.splitlines()[0] if texto.strip() else ""
-    separador = ";" if primera_linea.count(";") > primera_linea.count(",") else ","
-    lector = csv.DictReader(io.StringIO(texto), delimiter=separador)
-    if not lector.fieldnames:
+        libro = load_workbook(io.BytesIO(contenido), read_only=True, data_only=True)
+    except (zipfile.BadZipFile, InvalidFileException, KeyError, OSError, ValueError):
+        raise ErrorArchivo("El archivo no es una planilla Excel válida (.xlsx). "
+                           "Descargue la plantilla y guárdela como libro de Excel.")
+    try:
+        filas_hoja = [f for f in libro.worksheets[0].iter_rows(values_only=True)
+                      if any(v not in (None, "") for v in f)]
+    finally:
+        libro.close()
+    if not filas_hoja:
         raise ErrorArchivo("El archivo está vacío.")
-    lector.fieldnames = [_sin_tildes(c) for c in lector.fieldnames]
-    faltantes = OBLIGATORIAS - set(lector.fieldnames)
+    encabezado = [_sin_tildes(str(c or "")) for c in filas_hoja[0]]
+    faltantes = OBLIGATORIAS - set(encabezado)
     if faltantes:
         raise ErrorArchivo("Faltan columnas: " + ", ".join(sorted(faltantes)) +
                            ". Descargue la plantilla para ver el formato.")
-    filas = [f for f in lector if any((v or "").strip() for v in f.values())]
+    filas = [{col: _texto(v, col) for col, v in zip(encabezado, f) if col}
+             for f in filas_hoja[1:]]
     if not filas:
         raise ErrorArchivo("El archivo no tiene filas con datos.")
     if len(filas) > MAX_FILAS:
@@ -88,12 +115,11 @@ def leer_csv(contenido: bytes) -> list[dict]:
 
 
 def a_datos_formulario(fila: dict) -> dict:
-    """Convierte una fila del CSV a los campos de PersonaForm y DomicilioForm."""
+    """Convierte una fila de la planilla a los campos de PersonaForm y DomicilioForm."""
     v = {k: (fila.get(k) or "").strip() for k in COLUMNAS}
     return {
         "run": v["run"], "nombres": v["nombres"], "apellidos": v["apellidos"],
         "telefono": v["telefono"], "email": v["email"],
-        "tipo_pena": TIPOS_PENA.get(_sin_tildes(v["tipo_pena"]), v["tipo_pena"].upper()),
         "hora_inicio_control": v["hora_inicio"], "hora_fin_control": v["hora_fin"],
         "fecha_inicio_pena": _fecha_iso(v["fecha_inicio"]),
         "fecha_fin_pena": _fecha_iso(v["fecha_fin"]),
@@ -118,7 +144,10 @@ def validar(filas: list[dict]) -> tuple[list[dict], list[dict]]:
     for numero, fila in enumerate(filas, start=2):
         datos = a_datos_formulario(fila)
         form, form_dom = PersonaForm(datos), DomicilioForm(datos)
-        if not (form.is_valid() & form_dom.is_valid()):
+        if _sin_tildes(fila.get("tipo_pena") or "") not in TIPOS_ACEPTADOS:
+            errores.append({"fila": numero, "run": datos["run"],
+                            "motivo": MOTIVO_FUERA_DE_ALCANCE})
+        elif not (form.is_valid() & form_dom.is_valid()):
             errores.append({"fila": numero, "run": datos["run"],
                             "motivo": _errores_formulario(form, form_dom)})
         elif form.cleaned_data["run"] in runs:
@@ -131,7 +160,7 @@ def validar(filas: list[dict]) -> tuple[list[dict], list[dict]]:
 
 
 def crear_lote(nombre_archivo: str, contenido: bytes, usuario) -> LoteImportacion:
-    filas = leer_csv(contenido)
+    filas = leer_excel(contenido)
     validas, errores = validar(filas)
     return LoteImportacion.objects.create(
         archivo_nombre=nombre_archivo[:255], usuario=usuario, total_filas=len(filas),
@@ -190,9 +219,56 @@ def _procesar_fila(lote: LoteImportacion, pendiente: dict) -> None:
         lote.save(update_fields=["aceptadas", "rechazadas", "errores", "filas_pendientes"])
 
 
-def plantilla_csv() -> str:
-    salida = io.StringIO()
-    escritor = csv.writer(salida, delimiter=";")
-    escritor.writerow(COLUMNAS)
-    escritor.writerow(EJEMPLO)
-    return "﻿" + salida.getvalue()  # BOM para que Excel lea bien las tildes
+INSTRUCCIONES = [
+    ("run", "Obligatorio. Con o sin puntos, con guion y dígito verificador: 12.345.678-5."),
+    ("nombres / apellidos", "Obligatorios."),
+    ("telefono", "Obligatorio. Celular con código de país: +56912345678."),
+    ("email", "Opcional. Se usa si se elige el canal correo."),
+    ("hora_inicio / hora_fin", "Obligatorias. Horario de la reclusión parcial nocturna, como 22:00 y 06:00."),
+    ("fecha_inicio / fecha_fin", "Obligatorias. Inicio y término de la pena, como 31-12-2026."),
+    ("canal", "WhatsApp, SMS o Correo. Si se deja vacío, WhatsApp."),
+    ("direccion / comuna / region", "Obligatorias. Domicilio donde se cumple la pena."),
+    ("radio", "Radio de la zona permitida en metros, entre 50 y 100. Si se deja vacío, 100."),
+]
+
+
+def plantilla_excel() -> bytes:
+    """Planilla .xlsx con el encabezado, una fila de ejemplo y una hoja de instrucciones."""
+    libro = Workbook()
+    hoja = libro.active
+    hoja.title = "Personas"
+    hoja.append(COLUMNAS)
+    hoja.append(EJEMPLO)
+    relleno = PatternFill("solid", fgColor="1E3A8A")
+    for celda in hoja[1]:
+        celda.font = Font(bold=True, color="FFFFFF")
+        celda.fill = relleno
+        celda.alignment = Alignment(horizontal="center")
+    anchos = {"run": 14, "nombres": 18, "apellidos": 20, "telefono": 15, "email": 24,
+              "direccion": 42, "comuna": 16, "region": 16}
+    for i, columna in enumerate(COLUMNAS, start=1):
+        letra = get_column_letter(i)
+        hoja.column_dimensions[letra].width = anchos.get(columna, 13)
+        for fila in range(2, MAX_FILAS + 2):  # celdas como texto: Excel no cambia fechas, horas ni el «+»
+            hoja.cell(row=fila, column=i).number_format = "@"
+    canal = DataValidation(type="list", formula1='"WhatsApp,SMS,Correo"', allow_blank=True)
+    hoja.add_data_validation(canal)
+    letra_canal = get_column_letter(COLUMNAS.index("canal") + 1)
+    canal.add(f"{letra_canal}2:{letra_canal}{MAX_FILAS + 1}")
+    hoja.freeze_panes = "A2"
+
+    ayuda = libro.create_sheet("Instrucciones")
+    ayuda.append(["Columna", "Cómo completarla"])
+    for celda in ayuda[1]:
+        celda.font = Font(bold=True)
+    for fila in INSTRUCCIONES:
+        ayuda.append(list(fila))
+    ayuda.append([])
+    ayuda.append(["", "Complete la hoja «Personas» desde la fila 2 (reemplace el ejemplo). "
+                      f"Máximo {MAX_FILAS} personas por archivo."])
+    ayuda.column_dimensions["A"].width = 28
+    ayuda.column_dimensions["B"].width = 90
+
+    salida = io.BytesIO()
+    libro.save(salida)
+    return salida.getvalue()

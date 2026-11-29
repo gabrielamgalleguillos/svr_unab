@@ -1,6 +1,6 @@
 # SVR: Sistema de Verificación Remota de Cumplimiento de Penas Sustitutivas
 
-Sitio web que permite a Carabineros de Chile priorizar la fiscalización presencial de personas con remisión condicional o reclusión nocturna. Cada persona se enrola una vez con su cédula y una verificación facial; luego recibe enlaces de verificación (WhatsApp, SMS o correo) donde se comprueba su identidad y su ubicación. El sistema clasifica cada caso y entrega a Carabineros un listado priorizado.
+Sitio web que permite a Carabineros de Chile priorizar la fiscalización presencial de personas en reclusión parcial nocturna bajo su control (la remisión condicional la controla Gendarmería y queda fuera del alcance). Cada persona se enrola una vez con su cédula y una verificación facial; luego recibe enlaces de verificación (WhatsApp, SMS o correo) donde se comprueba su identidad y su ubicación. El sistema clasifica cada caso y entrega a Carabineros un listado priorizado.
 
 Proyecto de título · Ingeniería en Computación e Informática · Universidad Andrés Bello.
 
@@ -79,7 +79,7 @@ Requisitos: XAMPP (con MySQL/MariaDB iniciado), Python 3.13 y Git.
    .venv\Scripts\python.exe manage.py runserver
    ```
 
-   En otra terminal, el procesador de tareas en segundo plano (importación CSV, comparación facial y envíos):
+   En otra terminal, el procesador de tareas en segundo plano (importación desde Excel, comparación facial y envíos):
 
    ```powershell
    .venv\Scripts\python.exe manage.py qcluster

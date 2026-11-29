@@ -6,6 +6,7 @@ django-q2==1.10.0
 requests==2.34.2
 pillow==13.0.0
 qrcode==8.2
+openpyxl==3.1.5  # importación de personas desde Excel
 
 # Biometría (verificación facial en el servidor). torch es necesario para el anti-spoofing.
 deepface==0.0.103

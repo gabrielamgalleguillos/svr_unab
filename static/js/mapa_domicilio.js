@@ -12,9 +12,11 @@
   const estado = campo('estado-ubicacion');
 
   const mapa = L.map('mapa').setView(SANTIAGO, 12);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
-    attribution: '&copy; OpenStreetMap',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    // OSM exige identificar el sitio de origen; solo se envía el dominio, nunca la ruta (con el enlace)
+    referrerPolicy: 'strict-origin-when-cross-origin',
   }).addTo(mapa);
 
   let marcador = null;

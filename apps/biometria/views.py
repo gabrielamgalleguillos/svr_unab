@@ -15,11 +15,14 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core import cifrado, roles
 from apps.core.middleware import ip_cliente
 from apps.core.models import AccesoImagen
+from apps.notificaciones import servicios as notificaciones
+from apps.notificaciones.models import EnvioNotificacion
 from apps.personas.models import PersonaControlada
 from apps.verificacion import tokens
 from apps.verificacion.models import InstanciaControl
@@ -92,6 +95,7 @@ def aceptar_consentimiento(request, valor):
     if request.POST.get("acepto") != "1":
         return JsonResponse({"error": "Debe aceptar para continuar."}, status=400)
     reglas.iniciar(request, token)
+    servicio.encolar_precalentamiento()  # el modelo se carga mientras toma las fotos
     return JsonResponse({"ok": True})
 
 
@@ -165,10 +169,54 @@ def generar_enlace(request, persona_pk):
     auditoria.registrar(request.user, "enlace_enrolamiento", persona, request=request)
     # El valor del token no se guarda: esta es la única vez que se muestra
     return render(request, "biometria/enlace_generado.html", {
-        "persona": persona, "url": url, "qr": _qr_svg(url),
+        "persona": persona, "url": url, "qr": _qr_svg(url), "valor": valor,
+        "telefono": notificaciones.enmascarar(persona.telefono) if persona.telefono else "",
         "horas": settings.ENROLAMIENTO_HORAS_VALIDEZ,
         "es_local": request.get_host().split(":")[0] in ("localhost", "127.0.0.1"),
     })
+
+
+CANALES_ENLACE = {EnvioNotificacion.Canal.WHATSAPP: "WhatsApp", EnvioNotificacion.Canal.SMS: "SMS"}
+
+
+@require_POST
+@roles.rol_requerido(roles.ADMIN_CASOS)
+def enviar_enlace(request, persona_pk):
+    """Envía el enlace recién generado al celular de la persona por WhatsApp o SMS.
+
+    El valor del token no se guarda en la BD: la página lo devuelve y aquí se comprueba que
+    corresponda a un enlace de enrolamiento vigente de esta misma persona. El mensaje solo va
+    al teléfono registrado en la ficha y el intento queda en la bitácora de envíos.
+    """
+    persona = get_object_or_404(PersonaControlada, pk=persona_pk)
+    canal = request.POST.get("canal", "")
+    if canal not in CANALES_ENLACE:
+        return JsonResponse({"error": "Elija WhatsApp o SMS."}, status=400)
+    valor = request.POST.get("token", "")
+    token = tokens.buscar(valor) if valor else None
+    if (token is None or token.instancia.persona_id != persona.pk
+            or token.instancia.tipo != InstanciaControl.Tipo.ENROLAMIENTO
+            or token.estado != token.Estado.ACTIVO or token.expira_en <= timezone.now()):
+        return JsonResponse({"error": "El enlace ya no está vigente. Genere uno nuevo."}, status=400)
+    if not persona.telefono:
+        return JsonResponse({"error": "La persona no tiene celular registrado."}, status=400)
+
+    url = request.build_absolute_uri(reverse("biometria:enrolamiento", args=[valor]))
+    nombre = persona.nombres.split()[0].title()
+    horas = settings.ENROLAMIENTO_HORAS_VALIDEZ
+    mensaje = (f"Hola, {nombre}. Carabineros le envía su enlace de enrolamiento del Sistema de "
+               f"Verificación Remota:\n{url}\n"
+               f"Es personal, sirve una sola vez y vence en {horas} horas.")
+    resultado = notificaciones.enviar_por_canal(token.instancia, token, canal, persona.telefono, mensaje)
+    from apps.core import auditoria
+    auditoria.registrar(request.user, "enviar_enlace_enrolamiento", persona,
+                        {"canal": canal, "estado": resultado.estado}, request=request)
+    nombre_canal = CANALES_ENLACE[canal]
+    if resultado.ok:
+        return JsonResponse({"ok": True, "mensaje": f"Enviado por {nombre_canal} al "
+                                                    f"{notificaciones.enmascarar(persona.telefono)}."})
+    return JsonResponse({"error": f"No se pudo enviar por {nombre_canal}: "
+                                  f"{resultado.error or 'el proveedor lo rechazó'}."}, status=502)
 
 
 @require_GET

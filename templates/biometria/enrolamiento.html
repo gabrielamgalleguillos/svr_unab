@@ -54,11 +54,11 @@
     <!-- 3. Cédula (frente), con captura en vivo -->
     <section class="paso" data-paso="cedula">
       <h2 class="font-bold text-gray-800 text-lg mb-1">Foto de su cédula (lado de la foto)</h2>
-      <p class="text-sm text-gray-500 mb-3">Ponga la cédula sobre una mesa lisa, de preferencia de color oscuro, y encuádrela dentro del marco. La foto se toma sola.</p>
+      <p class="text-sm text-gray-500 mb-3">Sostenga el teléfono como siempre. Ponga la cédula sobre una mesa lisa, de preferencia oscura, y encuádrela dentro del marco horizontal. La foto se toma sola en cuanto se ve nítida.</p>
 
       <div id="camara-cedula">
-        <div class="relative rounded-2xl overflow-hidden bg-black mb-3">
-          <video id="video-cedula" autoplay playsinline muted class="w-full h-auto block"></video>
+        <div class="relative rounded-2xl overflow-hidden bg-black aspect-[4/3] mb-3">
+          <video id="video-cedula" autoplay playsinline muted class="w-full h-full object-cover block"></video>
           <div id="marco-cedula" class="absolute border-4 rounded-xl transition-colors"
                style="box-shadow: 0 0 0 9999px rgba(0,0,0,0.45); border-color: rgba(255,255,255,0.85)"></div>
         </div>
@@ -89,7 +89,7 @@
       <div class="relative rounded-2xl overflow-hidden bg-black aspect-[3/4] mb-3">
         <video id="video" autoplay playsinline muted class="w-full h-full object-cover"></video>
         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div id="marco" class="w-3/4 h-3/5 border-4 border-white/70 rounded-[50%]"></div>
+          <div id="marco" class="border-4 border-white/70 transition-colors" style="width:62%;height:66%;border-radius:50%"></div>
         </div>
       </div>
       <p id="instruccion" class="text-center font-semibold text-primario-700 min-h-[1.5rem] mb-2">Preparando la cámara…</p>
@@ -119,6 +119,8 @@
 
 <script src="{% static 'vendor/face-api/face-api.js' %}"></script>
 <script src="{% static 'js/run.js' %}"></script>
+<script src="{% static 'js/camara.js' %}"></script>
+<script src="{% static 'js/prueba_vida.js' %}"></script>
 <script src="{% static 'js/captura_cedula.js' %}"></script>
 <script src="{% static 'js/enrolamiento.js' %}"></script>
 </body>

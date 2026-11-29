@@ -7,7 +7,7 @@
      data-url-estado="{% url 'personas:lote_estado' lote.pk %}" data-estado="{{ lote.estado }}">
   <div class="flex items-center justify-between flex-wrap gap-3">
     <div>
-      <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-file-csv mr-2 text-primario-600"></i>{{ lote.archivo_nombre }}</h2>
+      <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-file-excel mr-2 text-primario-600"></i>{{ lote.archivo_nombre }}</h2>
       <p class="text-xs text-gray-500">Subido el {{ lote.creado_en|date:"d/m/Y H:i" }} por {{ lote.usuario }}</p>
     </div>
     <span id="estado" class="insignia bg-primario-100 text-primario-700">{{ lote.get_estado_display }}</span>

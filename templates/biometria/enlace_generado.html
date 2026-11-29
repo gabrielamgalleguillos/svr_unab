@@ -13,15 +13,27 @@
     <button type="button" id="btn-copiar" class="boton-primario whitespace-nowrap"><i class="fas fa-copy mr-1"></i> Copiar</button>
   </div>
 
+  <div class="border-t pt-4 space-y-3">
+    {% if telefono %}
+    <p class="text-sm text-gray-600">Enviar el enlace al celular de la persona ({{ telefono }}):</p>
+    <form id="form-envio" class="grid grid-cols-1 sm:grid-cols-2 gap-2" data-url="{% url 'biometria:enviar_enlace' persona.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="token" value="{{ valor }}">
+      <button type="button" data-canal="WHATSAPP" class="boton-envio boton-secundario py-2.5"><i class="fab fa-whatsapp mr-1 text-green-600"></i> Enviar por WhatsApp</button>
+      <button type="button" data-canal="SMS" class="boton-envio boton-secundario py-2.5"><i class="fas fa-comment-sms mr-1 text-primario-600"></i> Enviar por SMS</button>
+    </form>
+    <p id="resultado-envio" class="hidden text-sm rounded-xl px-4 py-2"></p>
+    {% else %}
+    <p class="text-sm text-gray-500">La persona no tiene celular registrado: entregue el enlace o el código QR en persona.</p>
+    {% endif %}
+  </div>
+
   {% if es_local %}
   <p class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-left">
     <i class="fas fa-triangle-exclamation mr-1"></i> Este enlace apunta a <b>localhost</b> y no abrirá en un celular. Para probar desde un teléfono, genere el enlace entrando al sistema por la dirección del túnel (<span class="font-mono">scripts\tunel.ps1</span>).
   </p>
   {% endif %}
 
-  <p class="text-xs text-gray-500 text-left">
-    <i class="fas fa-circle-info mr-1"></i> Por seguridad el enlace se muestra solo esta vez: el sistema guarda únicamente su huella (hash). Si se pierde, genere uno nuevo; el anterior deja de funcionar. En el Sprint 2 el envío se hará por WhatsApp, SMS o correo.
-  </p>
 
   <a href="{% url 'personas:detalle' persona.pk %}" class="boton-secundario inline-block">Volver a la ficha</a>
 </div>
@@ -34,5 +46,30 @@ document.getElementById('btn-copiar').addEventListener('click', async function (
   try { await navigator.clipboard.writeText(campo.value); } catch (e) { campo.select(); document.execCommand('copy'); }
   this.innerHTML = '<i class="fas fa-check mr-1"></i> Copiado';
 });
+
+const formEnvio = document.getElementById('form-envio');
+if (formEnvio) {
+  const resultado = document.getElementById('resultado-envio');
+  const botones = formEnvio.querySelectorAll('.boton-envio');
+  botones.forEach((boton) => boton.addEventListener('click', async () => {
+    const original = boton.innerHTML;
+    botones.forEach((b) => { b.disabled = true; });
+    boton.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-1"></i> Enviando…';
+    const datos = new FormData(formEnvio);
+    datos.append('canal', boton.dataset.canal);
+    let texto = 'No se pudo conectar con el servidor.';
+    let ok = false;
+    try {
+      const resp = await fetch(formEnvio.dataset.url, { method: 'POST', body: datos, credentials: 'same-origin' });
+      const json = await resp.json();
+      ok = !!json.ok;
+      texto = json.mensaje || json.error || texto;
+    } catch (e) { /* se informa abajo */ }
+    resultado.textContent = texto;
+    resultado.className = 'text-sm rounded-xl px-4 py-2 border ' + (ok ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200');
+    boton.innerHTML = original;
+    botones.forEach((b) => { b.disabled = false; });
+  }));
+}
 </script>
 {% endblock %}

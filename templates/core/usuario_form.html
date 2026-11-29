@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+<form method="post" novalidate class="space-y-6 max-w-3xl">
+  {% csrf_token %}
+  <div class="flex items-center justify-between flex-wrap gap-3">
+    <h2 class="font-bold text-gray-800 text-xl"><i class="fas fa-user-gear mr-2 text-primario-600"></i>{{ titulo }}</h2>
+    <div class="flex gap-2">
+      <a href="{% url 'core:usuarios' %}" class="boton-secundario">Cancelar</a>
+      <button type="submit" class="boton-primario"><i class="fas fa-floppy-disk mr-1"></i> Guardar</button>
+    </div>
+  </div>
+
+  {% if form.non_field_errors %}
+  <div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3 flex items-center gap-2">
+    <i class="fas fa-circle-exclamation"></i> {{ form.non_field_errors.0 }}
+  </div>
+  {% endif %}
+
+  <div class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+    <h3 class="font-semibold text-gray-700"><i class="fas fa-id-badge mr-2 text-primario-600"></i>Datos de la cuenta</h3>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <label class="etiqueta" for="{{ form.nombre_completo.id_for_label }}">{{ form.nombre_completo.label }}</label>
+        {{ form.nombre_completo }}
+        {% for error in form.nombre_completo.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label class="etiqueta" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+        {{ form.email }}
+        {% for error in form.email.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label class="etiqueta" for="{{ form.codigo_funcionario.id_for_label }}">{{ form.codigo_funcionario.label }}</label>
+        {{ form.codigo_funcionario }}
+        {% for error in form.codigo_funcionario.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+      </div>
+      {% if form.is_active %}
+      <div class="sm:col-span-2">
+        <label class="inline-flex items-center gap-2 text-sm text-gray-700">{{ form.is_active }} {{ form.is_active.label }}</label>
+        <p class="text-xs text-gray-400 mt-1">Una cuenta desactivada no puede ingresar, pero su historial se conserva.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm p-6 space-y-3">
+    <h3 class="font-semibold text-gray-700"><i class="fas fa-user-shield mr-2 text-primario-600"></i>Rol</h3>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {% for opcion in form.rol %}
+      <label class="flex items-start gap-3 border rounded-xl p-4 cursor-pointer hover:bg-gray-50 has-[:checked]:border-primario-600 has-[:checked]:bg-primario-50">
+        {{ opcion.tag }}
+        <span>
+          <span class="block font-semibold text-gray-800">{{ opcion.choice_label }}</span>
+          <span class="block text-xs text-gray-500 mt-1">{% if forloop.first %}Oficina de control de penas: da de alta y de baja a personas, genera enlaces de enrolamiento y revisa enrolamientos.{% else %}Fiscalización en terreno: listado priorizado, mapa, visitas, revisión manual e indicadores.{% endif %}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    {% for error in form.rol.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+  </div>
+
+  {% if form.clave %}
+  <div class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+    <h3 class="font-semibold text-gray-700"><i class="fas fa-key mr-2 text-primario-600"></i>Contraseña inicial</h3>
+    <p class="text-xs text-gray-500">Al menos 10 caracteres, que no sean solo números ni parecidos al nombre o al correo. Entréguela al funcionario por un canal seguro.</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="etiqueta" for="{{ form.clave.id_for_label }}">{{ form.clave.label }}</label>
+        {{ form.clave }}
+        {% for error in form.clave.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label class="etiqueta" for="{{ form.clave2.id_for_label }}">{{ form.clave2.label }}</label>
+        {{ form.clave2 }}
+        {% for error in form.clave2.errors %}<p class="error-campo">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}

@@ -28,13 +28,10 @@ def lista(request):
         personas = personas.filter(estado=estado)
     else:
         personas = personas.exclude(estado=PersonaControlada.Estado.BAJA)
-    tipo = request.GET.get("tipo", "")
-    if tipo in PersonaControlada.TipoPena.values:
-        personas = personas.filter(tipo_pena=tipo)
     pagina = Paginator(personas, 25).get_page(request.GET.get("pagina"))
     return render(request, "personas/lista.html", {
-        "pagina": pagina, "q": q, "estado": estado, "tipo": tipo,
-        "estados": PersonaControlada.Estado.choices, "tipos": PersonaControlada.TipoPena.choices,
+        "pagina": pagina, "q": q, "estado": estado,
+        "estados": PersonaControlada.Estado.choices,
     })
 
 
@@ -126,8 +123,8 @@ def baja(request, pk):
 def importar(request):
     if request.method == "POST":
         archivo = request.FILES.get("archivo")
-        if archivo is None or not archivo.name.lower().endswith(".csv"):
-            messages.error(request, "Seleccione un archivo .csv.")
+        if archivo is None or not archivo.name.lower().endswith(".xlsx"):
+            messages.error(request, "Seleccione una planilla Excel (.xlsx).")
         else:
             try:
                 lote = importacion.crear_lote(archivo.name, archivo.read(), request.user)
@@ -146,8 +143,10 @@ def importar(request):
 @require_GET
 @roles.rol_requerido(roles.ADMIN_CASOS)
 def plantilla(request):
-    respuesta = HttpResponse(importacion.plantilla_csv(), content_type="text/csv; charset=utf-8")
-    respuesta["Content-Disposition"] = 'attachment; filename="plantilla_personas.csv"'
+    respuesta = HttpResponse(
+        importacion.plantilla_excel(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    respuesta["Content-Disposition"] = 'attachment; filename="plantilla_personas.xlsx"'
     return respuesta
 
 

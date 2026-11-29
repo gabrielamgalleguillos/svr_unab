@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-users-gear mr-2 text-primario-600"></i>Usuarios del sistema</h2>
+      <p class="text-xs text-gray-500 mt-1">Cuentas de Carabineros: Administrador de casos (oficina de control de penas) y Funcionario de Carabineros (fiscalización en terreno).</p>
+    </div>
+    <a href="{% url 'core:usuario_nuevo' %}" class="boton-primario"><i class="fas fa-user-plus mr-1"></i> Nuevo usuario</a>
+  </div>
+
+  <form method="get" class="px-6 py-4 border-b bg-gray-50">
+    <div class="relative max-w-md">
+      <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+      <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, correo o código" class="campo pl-9">
+    </div>
+  </form>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+        <tr>
+          <th class="px-4 py-3 text-left">Nombre</th>
+          <th class="px-4 py-3 text-left">Correo</th>
+          <th class="px-4 py-3 text-left">Rol</th>
+          <th class="px-4 py-3 text-left">Estado</th>
+          <th class="px-4 py-3 text-left">Último ingreso</th>
+          <th class="px-4 py-3 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for u in pagina %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3 font-medium text-gray-800">{{ u.nombre_completo|default:"—" }}{% if u.codigo_funcionario %}<span class="block text-xs text-gray-400">Código {{ u.codigo_funcionario }}</span>{% endif %}</td>
+          <td class="px-4 py-3 text-gray-600">{{ u.email }}</td>
+          <td class="px-4 py-3">
+            <span class="insignia {% if u.is_superuser %}bg-primario-100 text-primario-700{% elif u.rol == 'Administrador de casos' %}bg-amber-100 text-amber-700{% elif u.rol == 'Funcionario de Carabineros' %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-500{% endif %}">{{ u.rol }}</span>
+          </td>
+          <td class="px-4 py-3">{% if u.is_active %}<span class="insignia bg-green-100 text-green-700">Activa</span>{% else %}<span class="insignia bg-gray-100 text-gray-500">Desactivada</span>{% endif %}</td>
+          <td class="px-4 py-3 text-gray-500">{{ u.last_login|date:"d-m-Y H:i"|default:"Nunca" }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            {% if not u.is_superuser %}
+            <a href="{% url 'core:usuario_editar' u.pk %}" class="text-primario-600 hover:underline mr-3"><i class="fas fa-pen mr-1"></i>Editar</a>
+            <a href="{% url 'core:usuario_clave' u.pk %}" class="text-primario-600 hover:underline"><i class="fas fa-key mr-1"></i>Contraseña</a>
+            {% else %}<span class="text-xs text-gray-400">Superusuario</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="px-4 py-10 text-center text-gray-400">No hay usuarios{% if q %} que coincidan con «{{ q }}»{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagina.has_other_pages %}
+  <div class="px-6 py-4 border-t flex justify-between items-center text-sm text-gray-500">
+    <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    <div class="flex gap-2">
+      {% if pagina.has_previous %}<a class="boton-secundario" href="?q={{ q|urlencode }}&pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+      {% if pagina.has_next %}<a class="boton-secundario" href="?q={{ q|urlencode }}&pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

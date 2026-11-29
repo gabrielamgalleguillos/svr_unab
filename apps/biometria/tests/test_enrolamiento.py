@@ -213,6 +213,36 @@ def test_generar_enlace_muestra_qr_y_anula_el_anterior(client, admin_casos, pers
     assert primera != segunda
 
 
+def test_enviar_enlace_por_whatsapp_o_sms_queda_en_bitacora(client, admin_casos, persona):
+    from apps.notificaciones import canales
+    from apps.notificaciones.models import EnvioNotificacion
+    client.force_login(admin_casos)
+    _, valor = tokens.emitir(persona, "ENROLAMIENTO", 24)
+    proveedor = mock.Mock()
+    proveedor.enviar.return_value = canales.ResultadoEnvio(True, "ENVIADO", id_externo="x1")
+    url = reverse("biometria:enviar_enlace", args=[persona.pk])
+    with mock.patch.object(canales, "obtener", return_value=proveedor) as obtener:
+        resp = client.post(url, {"token": valor, "canal": "SMS"})
+    assert resp.status_code == 200 and resp.json()["ok"]
+    obtener.assert_called_once_with("SMS")
+    destino, mensaje = proveedor.enviar.call_args.args
+    assert destino == persona.telefono and f"/enrolamiento/{valor}/" in mensaje
+    envio = EnvioNotificacion.objects.get()
+    assert (envio.canal, envio.estado) == ("SMS", "ENVIADO") and persona.telefono not in envio.destino_enmascarado
+
+
+def test_enviar_enlace_rechaza_token_ajeno_o_anulado(client, admin_casos, persona, datos_persona):
+    client.force_login(admin_casos)
+    url = reverse("biometria:enviar_enlace", args=[persona.pk])
+    otra = PersonaControlada.objects.create(**{**datos_persona, "run": "11111112-K"})
+    _, ajeno = tokens.emitir(otra, "ENROLAMIENTO", 24)
+    assert client.post(url, {"token": ajeno, "canal": "WHATSAPP"}).status_code == 400
+    _, viejo = tokens.emitir(persona, "ENROLAMIENTO", 24)
+    tokens.anular_activos(persona, "ENROLAMIENTO")
+    assert client.post(url, {"token": viejo, "canal": "WHATSAPP"}).status_code == 400
+    assert client.post(url, {"token": viejo, "canal": "CORREO"}).status_code == 400
+
+
 def test_carabineros_no_genera_enlaces(client, carabinero, persona):
     client.force_login(carabinero)
     assert client.post(reverse("biometria:generar_enlace", args=[persona.pk])).status_code == 403
@@ -271,3 +301,11 @@ def test_revision_manual(client, admin_casos, persona, enlace, sin_cola):
     e.refresh_from_db()
     persona.refresh_from_db()
     assert (e.estado, e.revisado_por, persona.estado) == ("APROBADO", admin_casos, "ACTIVA")
+
+
+def test_consentimiento_precalienta_el_modelo_facial(client, persona, enlace, settings):
+    """Al aceptar se encola una carga anticipada por proceso de la cola, para no esperar después."""
+    with mock.patch("django_q.tasks.async_task") as cola:
+        assert client.post(enlace + "consentimiento/", {"acepto": "1"}).status_code == 200
+    tareas = [c.args[0] for c in cola.call_args_list]
+    assert tareas.count("apps.biometria.servicio.precalentar") == settings.Q_CLUSTER["workers"]
