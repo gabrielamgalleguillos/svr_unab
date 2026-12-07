@@ -16,6 +16,7 @@ from apps.core.middleware import ip_cliente
 from apps.core.models import Consentimiento
 from apps.personas.models import PersonaControlada
 from apps.verificacion import tokens
+from apps.verificacion.models import InstanciaControl
 
 from . import servicio
 from .models import Comparacion, Enrolamiento, ImagenCifrada
@@ -27,7 +28,8 @@ PLANTILLA_CONSENTIMIENTO = "biometria/consentimiento_texto.html"
 
 def texto_consentimiento() -> str:
     return render_to_string(PLANTILLA_CONSENTIMIENTO,
-                            {"version": settings.CONSENTIMIENTO_VERSION})
+                            {"version": settings.CONSENTIMIENTO_VERSION,
+                             "contacto": settings.CONSENTIMIENTO_CONTACTO})
 
 
 @transaction.atomic
@@ -42,6 +44,7 @@ def iniciar(request, token) -> Enrolamiento:
         persona=persona, version_texto=settings.CONSENTIMIENTO_VERSION,
         hash_texto=hashlib.sha256(texto.encode()).hexdigest(), ip=ip_cliente(request),
         user_agent=request.META.get("HTTP_USER_AGENT", "")[:400])
+    _estado_instancia(token.instancia, InstanciaControl.Estado.EN_CURSO)
     return Enrolamiento.objects.create(persona=persona, instancia=token.instancia,
                                        vigente=False)
 
@@ -126,6 +129,13 @@ def _finalizar(enrolamiento: Enrolamiento, estado: str) -> None:
     enrolamiento.duracion_segundos = int(
         (enrolamiento.finalizado_en - enrolamiento.iniciado_en).total_seconds())
     tokens.marcar_usado(enrolamiento.instancia.tokens.latest("creado_en"))
+    _estado_instancia(enrolamiento.instancia, InstanciaControl.Estado.COMPLETADA)
+
+
+def _estado_instancia(instancia, estado: str) -> None:
+    """La instancia de tipo enrolamiento sigue al enrolamiento: en curso y luego completada."""
+    instancia.estado = estado
+    instancia.save(update_fields=["estado"])
 
 
 def estado_publico(enrolamiento: Enrolamiento) -> str:

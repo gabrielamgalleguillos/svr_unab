@@ -13,3 +13,4 @@ if env.bool("SVR_TUNEL", default=False):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600  # QA-03: igual que en piloto.py; solo se envía por HTTPS

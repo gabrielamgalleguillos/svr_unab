@@ -8,6 +8,15 @@ from apps.core import roles
 from apps.core.models import Usuario
 
 
+@pytest.fixture(autouse=True)
+def cache_limpia():
+    """El límite de intentos de ingreso usa la caché: cada prueba parte sin contadores."""
+    from django.core.cache import cache
+    cache.clear()
+    yield
+    cache.clear()
+
+
 @pytest.fixture
 def grupos(db):
     call_command("crear_roles", verbosity=0)

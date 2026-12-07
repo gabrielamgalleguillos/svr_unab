@@ -166,7 +166,8 @@ BIOMETRIA_MAX_BYTES = 8 * 1024 * 1024  # por imagen subida
 
 # Enrolamiento: el enlace dura más que el de control diario (decisión aprobada en el Sprint 1)
 ENROLAMIENTO_HORAS_VALIDEZ = 24
-CONSENTIMIENTO_VERSION = "1.0"
+CONSENTIMIENTO_VERSION = "1.1"  # 1.1 (07-12-2026): agrega el correo para ejercer los derechos
+CONSENTIMIENTO_CONTACTO = "gabriela.tesis.unab@gmail.com"
 
 # Tareas programadas y reintentos (django-q2 con el ORM como broker)
 Q_CLUSTER = {

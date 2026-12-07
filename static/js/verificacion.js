@@ -53,6 +53,11 @@
   // ---------- 1. RUN ----------
   $('btn-run').addEventListener('click', async () => {
     error();
+    // Un RUN mal escrito no se envía: no gasta ninguno de los 3 intentos
+    if (!Run.esValido($('run').value)) {
+      error('El RUN no es válido: revise los números y el dígito verificador.');
+      return;
+    }
     try {
       const datos = await enviar('run/', { run: $('run').value });
       cargarModelos().catch(() => {});
@@ -106,7 +111,7 @@
   function iniciarSelfie() {
     if (vida) vida.detener();
     vida = new PruebaDeVida({
-      video: $('video'), marco: $('marco'), instruccion: $('instruccion'), botonManual: $('btn-manual'),
+      video: $('video'), marco: $('marco'), instruccion: $('instruccion'), botonManual: $('btn-manual'), botonReintentar: $('btn-reintentar-camara'),
       cargarModelos, alCapturar: enviarSelfie,
     });
     vida.iniciar();

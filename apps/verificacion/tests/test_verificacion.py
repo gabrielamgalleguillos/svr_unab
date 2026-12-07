@@ -192,6 +192,17 @@ def test_tres_run_incorrectos_bloquean_15_minutos(client, enlace):
     assert client.get(url).status_code == 410
 
 
+def test_run_mal_escrito_no_gasta_intentos(client, enlace):
+    """QA-04: un error de tipeo (dígito verificador incorrecto) no debe bloquear el enlace."""
+    token, url = enlace
+    for _ in range(5):
+        r = client.post(url + "run/", {"run": "22.222.222-3"})
+        assert r.status_code == 400 and "dígito verificador" in r.json()["error"]
+    token.refresh_from_db()
+    assert token.intentos_run == 0 and token.bloqueado_hasta is None
+    assert client.post(url + "run/", {"run": RUN}).status_code == 200
+
+
 def test_run_correcto_inicia_la_instancia(client, enlace, instancia):
     _, url = enlace
     assert client.post(url + "run/", {"run": RUN}).json()["paso"] == "ubicacion"

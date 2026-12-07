@@ -117,7 +117,7 @@ def test_flujo_completo_aprobado(client, persona, enlace, sin_cola):
     persona.refresh_from_db()
     assert (e.estado, e.vigente, persona.estado) == ("APROBADO", True, "ACTIVA")
     assert e.duracion_segundos is not None
-    assert Consentimiento.objects.get().version_texto == "1.0"
+    assert Consentimiento.objects.get().version_texto == "1.1"
     c = Comparacion.objects.get()
     assert (c.coincide, c.distancia, c.modelo, c.detector) == (True, 0.2, "Facenet512", "mtcnn/yunet")
     # las imágenes quedan cifradas en disco y no en la BD
@@ -179,10 +179,19 @@ def test_sin_consentimiento_no_avanza(client, persona, enlace):
 
 def test_run_bloqueado(client, persona, enlace):
     client.post(enlace + "consentimiento/", {"acepto": "1"})
-    for _ in range(2):
-        assert "Le quedan" in client.post(enlace + "run/", {"run": "12.345.678-5"}).json()["error"]
+    assert "Le quedan 2 intentos" in client.post(enlace + "run/", {"run": "12.345.678-5"}).json()["error"]
+    assert "Le queda 1 intento." in client.post(enlace + "run/", {"run": "12.345.678-5"}).json()["error"]
     assert client.post(enlace + "run/", {"run": "12.345.678-5"}).status_code == 403
     assert client.get(enlace).status_code == 410
+
+
+def test_run_mal_escrito_no_gasta_intentos(client, persona, enlace):
+    """QA-04: un error de tipeo (dígito verificador incorrecto) no debe bloquear el enlace."""
+    client.post(enlace + "consentimiento/", {"acepto": "1"})
+    for _ in range(5):
+        r = client.post(enlace + "run/", {"run": "12.345.678-1"})
+        assert r.status_code == 400 and "dígito verificador" in r.json()["error"]
+    assert client.post(enlace + "run/", {"run": "11.111.111-1"}).status_code == 200
 
 
 def test_enlace_reutilizado_desde_otro_dispositivo(client, persona, enlace, sin_cola):
@@ -309,3 +318,67 @@ def test_consentimiento_precalienta_el_modelo_facial(client, persona, enlace, se
         assert client.post(enlace + "consentimiento/", {"acepto": "1"}).status_code == 200
     tareas = [c.args[0] for c in cola.call_args_list]
     assert tareas.count("apps.biometria.servicio.precalentar") == settings.Q_CLUSTER["workers"]
+
+
+# --- estado de la instancia de enrolamiento (observación de la Sprint Review, 29-11) ----
+
+def _instancia(persona):
+    return persona.instancias.get(tipo="ENROLAMIENTO")
+
+
+def test_instancia_de_enrolamiento_en_curso_y_completada(client, persona, enlace, sin_cola):
+    assert _instancia(persona).estado == "PENDIENTE"
+    flujo_hasta_fotos(client, enlace)
+    assert _instancia(persona).estado == "EN_CURSO"
+    with mock.patch.object(servicio, "comparar", return_value=resultado(True)):
+        subir(client, enlace)
+    assert _instancia(persona).estado == "COMPLETADA"
+
+
+def test_instancia_completada_tambien_si_pasa_a_revision_manual(client, persona, enlace, sin_cola):
+    flujo_hasta_fotos(client, enlace)
+    with mock.patch.object(servicio, "comparar", return_value=resultado(False)):
+        subir(client, enlace)
+        assert _instancia(persona).estado == "EN_CURSO"  # todavía tiene un reintento
+        subir(client, enlace)
+    assert _instancia(persona).estado == "COMPLETADA"
+
+
+def test_enlace_nuevo_expira_la_instancia_anterior(client, admin_casos, persona):
+    client.force_login(admin_casos)
+    url = reverse("biometria:generar_enlace", args=[persona.pk])
+    client.post(url)
+    client.post(url)
+    estados = list(persona.instancias.order_by("pk").values_list("estado", flat=True))
+    assert estados == ["EXPIRADA", "PENDIENTE"]
+
+
+def test_enlace_de_enrolamiento_vencido_expira_sin_clasificar(persona):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.priorizacion.models import Clasificacion
+    from apps.verificacion import tareas
+    from apps.verificacion.models import InstanciaControl
+
+    token, _ = tokens.emitir(persona, "ENROLAMIENTO", 24)
+    InstanciaControl.objects.filter(pk=token.instancia_id).update(
+        ventana_fin=timezone.now() - timedelta(seconds=1))
+    assert tareas.cerrar_enrolamientos_vencidos() == 1
+    token.refresh_from_db()
+    assert (_instancia(persona).estado, token.estado) == ("EXPIRADA", "EXPIRADO")
+    assert not Clasificacion.objects.exists()
+    assert tareas.cerrar_enrolamientos_vencidos() == 0
+
+
+def test_consentimiento_indica_como_ejercer_los_derechos(client, persona, enlace):
+    """QA-06 (D1): el texto dice a quién y por qué medio pedir acceso, supresión o retiro."""
+    texto = reglas.texto_consentimiento()
+    assert "versión 1.1" in texto
+    assert 'href="mailto:gabriela.tesis.unab@gmail.com"' in texto
+    assert "gabriela.tesis.unab@gmail.com" in client.get(enlace).content.decode()
+    client.post(enlace + "consentimiento/", {"acepto": "1"})
+    import hashlib
+    c = Consentimiento.objects.get()
+    assert c.hash_texto == hashlib.sha256(texto.encode()).hexdigest()

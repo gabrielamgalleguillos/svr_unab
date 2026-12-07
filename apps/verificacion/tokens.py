@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.core.middleware import ip_cliente
-from apps.core.run import limpiar_run
+from apps.core.run import limpiar_run, validar_run
 
 from .models import EventoSeguridad, InstanciaControl, Token
 
@@ -51,7 +51,12 @@ def reemplazar(instancia: InstanciaControl) -> tuple[Token, str]:
 
 
 def anular_activos(persona, tipo: str) -> int:
-    """Al emitir un enlace nuevo, los anteriores del mismo tipo dejan de servir."""
+    """Al emitir un enlace nuevo, los anteriores del mismo tipo dejan de servir y sus
+    instancias abiertas quedan expiradas (no quedan «pendientes» para siempre)."""
+    InstanciaControl.objects.filter(
+        persona=persona, tipo=tipo,
+        estado__in=[InstanciaControl.Estado.PENDIENTE, InstanciaControl.Estado.EN_CURSO],
+    ).update(estado=InstanciaControl.Estado.EXPIRADA)
     return Token.objects.filter(instancia__persona=persona, instancia__tipo=tipo,
                                 estado=Token.Estado.ACTIVO).update(estado=Token.Estado.EXPIRADO)
 
@@ -95,6 +100,21 @@ def resolver(request, valor: str) -> tuple[Estado, Token | None]:
     if token.bloqueado_hasta and token.bloqueado_hasta > ahora:
         return Estado.BLOQUEADO, token
     return Estado.VALIDO, token
+
+
+# Un RUN mal escrito (dígito verificador incorrecto) se rechaza sin gastar un intento: no puede ser
+# el de nadie, así que no sirve para adivinar, y un error de tipeo no debe bloquear el enlace (QA-04).
+RUN_MAL_ESCRITO = "El RUN no es válido: revise los números y el dígito verificador."
+
+
+def run_bien_escrito(run_ingresado: str) -> bool:
+    return validar_run(run_ingresado)
+
+
+def mensaje_run_incorrecto(restantes: int) -> str:
+    if restantes == 1:
+        return "El RUN no coincide. Le queda 1 intento."
+    return f"El RUN no coincide. Le quedan {restantes} intentos."
 
 
 def verificar_run(request, token: Token, run_ingresado: str) -> tuple[bool, int]:

@@ -136,9 +136,30 @@ def cerrar_vencidas() -> int:
     return cerradas
 
 
+def cerrar_enrolamientos_vencidos() -> int:
+    """Un enlace de enrolamiento que vence sin terminarse deja su instancia expirada.
+    No se clasifica: el enrolamiento no es un control de cumplimiento."""
+    from apps.biometria.models import Enrolamiento
+
+    vencidas = (InstanciaControl.objects
+                .filter(tipo=InstanciaControl.Tipo.ENROLAMIENTO, estado__in=servicios.ABIERTAS,
+                        ventana_fin__lte=timezone.now())
+                .exclude(enrolamientos__procesando=True))
+    cerradas = 0
+    for instancia in vencidas:
+        with transaction.atomic():
+            instancia.estado = InstanciaControl.Estado.EXPIRADA
+            instancia.save(update_fields=["estado"])
+            instancia.tokens.filter(estado=Token.Estado.ACTIVO).update(
+                estado=Token.Estado.EXPIRADO)
+        cerradas += 1
+    return cerradas
+
+
 def revisar() -> None:
     """Ejecución de cada minuto."""
     programar_diarias()
     actualizar_estados()
     reenviar_pendientes()
     cerrar_vencidas()
+    cerrar_enrolamientos_vencidos()

@@ -19,8 +19,8 @@
   }
 
   class PruebaDeVida {
-    constructor({ video, marco, instruccion, botonManual, cargarModelos, alCapturar }) {
-      Object.assign(this, { video, marco, instruccion, botonManual, cargarModelos, alCapturar });
+    constructor({ video, marco, instruccion, botonManual, botonReintentar, cargarModelos, alCapturar }) {
+      Object.assign(this, { video, marco, instruccion, botonManual, botonReintentar, cargarModelos, alCapturar });
       this.flujo = null;
     }
 
@@ -38,7 +38,9 @@
     async iniciar() {
       ['centrar', 'parpadeo', 'giro'].forEach((r) => this.chip(r, false));
       this.botonManual.classList.add('hidden');
+      if (this.botonReintentar) this.botonReintentar.classList.add('hidden');
       this.marco.style.borderColor = COLORES.nada;
+      this.instruccion.textContent = 'Preparando la cámara…';
       try {
         this.flujo = await window.abrirCamaraEnVivo(this.video, [
           { facingMode: { exact: 'user' }, width: { ideal: 720 }, height: { ideal: 960 } },
@@ -46,7 +48,15 @@
           { facingMode: 'user' },
         ]);
       } catch (e) {
-        this.instruccion.textContent = 'No se pudo abrir la cámara. Revise que el navegador tenga permiso.';
+        // Sin cámara no hay otra salida: se explica cómo dar el permiso y se ofrece reintentar (QA-04)
+        this.instruccion.textContent = e && e.name === 'NotAllowedError'
+          ? 'La cámara está bloqueada. Toque el candado o el ícono junto a la dirección de la página, permita la cámara y luego toque «Reintentar».'
+          : 'No se pudo abrir la cámara. Cierre otras aplicaciones que la usen y toque «Reintentar».';
+        if (this.botonReintentar) {
+          this.botonReintentar.onclick = () => this.iniciar();
+          this.botonReintentar.classList.remove('hidden');
+          this.botonReintentar.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
         return;
       }
       // Si la guía no funciona en este teléfono, se permite sacar la foto a mano

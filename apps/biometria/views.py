@@ -106,12 +106,14 @@ def validar_run(request, valor):
         return _error_json(error)
     if not Enrolamiento.objects.filter(instancia=token.instancia).exists():
         return JsonResponse({"error": "Primero debe aceptar el consentimiento."}, status=400)
-    correcto, restantes = tokens.verificar_run(request, token, request.POST.get("run", ""))
+    run = request.POST.get("run", "")
+    if not tokens.run_bien_escrito(run):
+        return JsonResponse({"error": tokens.RUN_MAL_ESCRITO}, status=400)
+    correcto, restantes = tokens.verificar_run(request, token, run)
     if not correcto:
         if restantes == 0:
             return _error_json(tokens.Estado.BLOQUEADO)
-        return JsonResponse({"error": f"El RUN no coincide. Le quedan {restantes} intento(s)."},
-                            status=400)
+        return JsonResponse({"error": tokens.mensaje_run_incorrecto(restantes)}, status=400)
     request.session[_clave_sesion(token)] = {"run_ok": True}
     return JsonResponse({"ok": True})
 

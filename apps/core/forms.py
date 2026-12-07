@@ -2,10 +2,18 @@ from django import forms
 from django.contrib.auth import password_validation
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import Group
+from django.core.cache import cache
 from django.db import transaction
 
 from . import roles
+from .middleware import ip_cliente
 from .models import Usuario
+
+# QA-03: límite de intentos de ingreso (fuerza bruta). Como el RUN de los enlaces, se bloquea
+# 15 minutos; por correo con 5 fallos y por IP con 20 (varias cuentas desde un mismo equipo).
+LOGIN_MAX_POR_CORREO = 5
+LOGIN_MAX_POR_IP = 20
+LOGIN_BLOQUEO_SEGUNDOS = 15 * 60
 
 
 class LoginForm(AuthenticationForm):
@@ -22,7 +30,28 @@ class LoginForm(AuthenticationForm):
     error_messages = {
         "invalid_login": "Correo o contraseña incorrectos.",
         "inactive": "Esta cuenta está desactivada.",
+        "bloqueado": "Demasiados intentos fallidos. Espere 15 minutos antes de volver a intentarlo.",
     }
+
+    def _claves(self):
+        correo = (self.data.get("username") or "").strip().lower()
+        ip = ip_cliente(self.request) if self.request else None
+        return f"login:correo:{correo}", f"login:ip:{ip}"
+
+    def clean(self):
+        por_correo, por_ip = self._claves()
+        if (cache.get(por_correo, 0) >= LOGIN_MAX_POR_CORREO
+                or cache.get(por_ip, 0) >= LOGIN_MAX_POR_IP):
+            raise forms.ValidationError(self.error_messages["bloqueado"], code="bloqueado")
+        try:
+            datos = super().clean()
+        except forms.ValidationError:
+            for clave in (por_correo, por_ip):
+                cache.add(clave, 0, LOGIN_BLOQUEO_SEGUNDOS)
+                cache.incr(clave)
+            raise
+        cache.delete(por_correo)
+        return datos
 
 
 class UsuarioForm(forms.ModelForm):

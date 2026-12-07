@@ -96,12 +96,14 @@ def validar_run(request, valor):
     token, error = _token_valido(request, valor)
     if error:
         return _error_json(error)
-    correcto, restantes = tokens.verificar_run(request, token, request.POST.get("run", ""))
+    run = request.POST.get("run", "")
+    if not tokens.run_bien_escrito(run):
+        return JsonResponse({"error": tokens.RUN_MAL_ESCRITO}, status=400)
+    correcto, restantes = tokens.verificar_run(request, token, run)
     if not correcto:
         if restantes == 0:
             return _error_json(tokens.Estado.BLOQUEADO)
-        return JsonResponse({"error": f"El RUN no coincide. Le quedan {restantes} intento(s)."},
-                            status=400)
+        return JsonResponse({"error": tokens.mensaje_run_incorrecto(restantes)}, status=400)
     intento = token.intentos.first() or IntentoVerificacion.objects.create(
         token=token, run_ok=True, ip=ip_cliente(request),
         user_agent=request.META.get("HTTP_USER_AGENT", "")[:400])
