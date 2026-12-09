@@ -48,6 +48,8 @@ try {
     # --insecure: con DEBUG=False, runserver solo sirve los archivos estáticos con esta opción
     $procesos += Start-Process -FilePath $python -WorkingDirectory $raiz -PassThru -NoNewWindow `
         -ArgumentList "manage.py", "runserver", "127.0.0.1:8000", "--insecure", "--noreload"
+    # Tareas que corren cada minuto (revisión de controles y monitor de disponibilidad, P-02)
+    & $python (Join-Path $raiz "manage.py") programar_tareas | Out-Null
     # Procesador de tareas: importación CSV, comparación facial, controles diarios y envíos
     $procesos += Start-Process -FilePath $python -WorkingDirectory $raiz -PassThru -NoNewWindow `
         -ArgumentList "manage.py", "qcluster"

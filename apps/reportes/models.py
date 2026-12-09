@@ -8,6 +8,7 @@ class ChequeoDisponibilidad(models.Model):
     codigo_http = models.PositiveSmallIntegerField(null=True, blank=True)
     latencia_ms = models.PositiveIntegerField(null=True, blank=True)
     ok = models.BooleanField()
+    error = models.CharField(max_length=120, blank=True)  # p. ej. «Timeout» si no respondió
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:

@@ -26,7 +26,6 @@ PERMISOS = {
         ("verificacion", "add_instanciacontrol"),
         ("verificacion", "view_instanciacontrol"),
         ("notificaciones", "view_envionotificacion"),
-        ("reportes", "view_chequeodisponibilidad"),
     ],
     CARABINEROS: [
         ("personas", "view_personacontrolada"),
@@ -45,7 +44,6 @@ PERMISOS = {
         # Revisión manual de verificaciones (S3-06); cada imagen vista queda auditada
         ("biometria", "view_comparacion"),
         ("biometria", "ver_imagen_biometrica"),
-        ("reportes", "view_chequeodisponibilidad"),
     ],
 }
 

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block titulo %}Disponibilidad{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+  <div>
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-heart-pulse mr-2 text-primario-600"></i>Disponibilidad del sistema</h2>
+    <p class="text-xs text-gray-500 mt-1">Cada minuto el sistema se consulta a sí mismo por su dirección pública (túnel, servidor y base de datos). Meta del piloto (OE4): {{ meta|floatformat:0 }} % o más.</p>
+  </div>
+  <form method="get" class="flex items-end gap-2 text-sm">
+    <div>
+      <label class="etiqueta" for="desde">Desde</label>
+      <input type="date" id="desde" name="desde" value="{{ desde_texto }}" class="campo">
+    </div>
+    <button type="submit" class="boton-secundario">Ver</button>
+    {% if desde_texto %}<a href="{% url 'reportes:disponibilidad' %}" class="boton-secundario">Todo</a>{% endif %}
+  </form>
+</div>
+
+{% if not r.chequeos %}
+<div class="bg-white rounded-xl shadow-sm p-8 text-center text-gray-500">
+  Todavía no hay chequeos{% if desde_texto %} desde esa fecha{% endif %}. El monitor empieza a registrar cuando el procesador de tareas está en marcha.
+</div>
+{% else %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 {% if r.cumple %}border-green-500{% else %}border-red-500{% endif %}">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Disponibilidad</p>
+    <p class="text-3xl font-bold {% if r.cumple %}text-green-600{% else %}text-red-600{% endif %}">{{ r.porcentaje|floatformat:2 }} %</p>
+    <p class="text-xs text-gray-400">{% if r.cumple %}Cumple la meta{% else %}Bajo la meta{% endif %} de {{ meta|floatformat:0 }} %</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-primario-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Período medido</p>
+    <p class="text-lg font-bold text-primario-700">{{ r.desde|date:"d-m-Y H:i" }}</p>
+    <p class="text-xs text-gray-400">hasta ahora · {{ r.horas_total|floatformat:1 }} h medidas</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-amber-500">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Tiempo no disponible</p>
+    <p class="text-3xl font-bold text-amber-600">{{ r.minutos_no_disponible|floatformat:0 }} min</p>
+    <p class="text-xs text-gray-400">{{ incidentes|length }} incidente{{ incidentes|length|pluralize }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-gray-400">
+    <p class="text-xs text-gray-500 uppercase font-semibold">Chequeos</p>
+    <p class="text-3xl font-bold text-gray-700">{{ r.chequeos }}</p>
+    <p class="text-xs text-gray-400">{{ r.fallidos }} fallido{{ r.fallidos|pluralize }}{% if r.latencia_promedio %} · respuesta media {{ r.latencia_promedio|floatformat:0 }} ms{% endif %}</p>
+  </div>
+</div>
+
+{% if ultimo %}
+<p class="text-xs text-gray-500 px-1">Último chequeo: {{ ultimo.creado_en|date:"d-m-Y H:i:s" }} ·
+  {% if ultimo.ok %}<span class="text-green-700 font-semibold">respondió bien</span>{% else %}<span class="text-red-700 font-semibold">falló ({{ ultimo.error|default:"error" }})</span>{% endif %}
+  · <span class="font-mono">{{ ultimo.url }}</span></p>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+    <div class="px-6 py-4 border-b"><h3 class="font-semibold text-gray-700">Por día</h3></div>
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr><th class="px-4 py-3 text-left">Fecha</th><th class="px-4 py-3 text-right">Disponibilidad</th><th class="px-4 py-3 text-right">Sin servicio</th></tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for fecha, porcentaje, minutos in r.dias reversed %}
+        <tr>
+          <td class="px-4 py-2">{{ fecha|date:"D d-m-Y" }}</td>
+          <td class="px-4 py-2 text-right font-semibold {% if porcentaje >= meta %}text-green-600{% else %}text-red-600{% endif %}">{{ porcentaje|floatformat:2 }} %</td>
+          <td class="px-4 py-2 text-right text-gray-600">{{ minutos|floatformat:0 }} min</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+    <div class="px-6 py-4 border-b"><h3 class="font-semibold text-gray-700">Incidentes (más recientes primero)</h3></div>
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+        <tr><th class="px-4 py-3 text-left">Desde</th><th class="px-4 py-3 text-right">Duración</th><th class="px-4 py-3 text-left">Causa</th></tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for i in incidentes %}
+        <tr>
+          <td class="px-4 py-2 whitespace-nowrap">{{ i.inicio|date:"d-m H:i" }}</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">{{ i.minutos|floatformat:0 }} min</td>
+          <td class="px-4 py-2 text-xs text-gray-600">{{ i.causa }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="px-4 py-8 text-center text-gray-400">Sin incidentes en el período.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
