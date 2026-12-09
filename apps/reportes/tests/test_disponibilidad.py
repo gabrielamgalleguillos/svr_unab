@@ -106,3 +106,25 @@ def test_programar_tareas_incluye_el_monitor():
     call_command("programar_tareas", verbosity=0)
     tarea = Schedule.objects.get(name="svr-monitor-disponibilidad")
     assert tarea.func == "apps.reportes.disponibilidad.chequear" and tarea.minutes == 1
+
+
+def test_hasta_limita_el_periodo():
+    # Día 10: chequeos hasta las 12:30 y luego el equipo se apaga; el día 11 no se pide
+    chequeos(*[(m, True) for m in range(31)])
+    hasta = timezone.make_aware(timezone.datetime(2026, 12, 11))
+    r = disponibilidad.resumir(desde=T0 - timedelta(hours=12), hasta=hasta)
+    assert r.hasta == hasta and [str(f) for f, _, _ in r.dias] == ["2026-12-10"]
+    # De 12:30 a medianoche sin chequeos (menos 2 min de tolerancia) cuenta como caído
+    assert r.minutos_no_disponible == pytest.approx(11 * 60 + 28)
+
+
+def test_filtro_hasta_en_la_pantalla(client, django_user_model):
+    chequeos((0, True), (1, True))
+    jefa = django_user_model.objects.create_superuser(username="jefa", email="jefa@svr.test",
+                                                      password=None)
+    client.force_login(jefa)
+    pagina = client.get(reverse("reportes:disponibilidad"),
+                        {"desde": "2026-12-01", "hasta": "2026-12-05"})
+    assert pagina.status_code == 200
+    assert 'value="2026-12-05"' in pagina.content.decode()
+    assert pagina.context["r"].chequeos == 0  # los chequeos son del 10-12, fuera del período

@@ -12,14 +12,18 @@
       <label class="etiqueta" for="desde">Desde</label>
       <input type="date" id="desde" name="desde" value="{{ desde_texto }}" class="campo">
     </div>
+    <div>
+      <label class="etiqueta" for="hasta">Hasta (inclusive)</label>
+      <input type="date" id="hasta" name="hasta" value="{{ hasta_texto }}" class="campo">
+    </div>
     <button type="submit" class="boton-secundario">Ver</button>
-    {% if desde_texto %}<a href="{% url 'reportes:disponibilidad' %}" class="boton-secundario">Todo</a>{% endif %}
+    {% if desde_texto or hasta_texto %}<a href="{% url 'reportes:disponibilidad' %}" class="boton-secundario">Todo</a>{% endif %}
   </form>
 </div>
 
 {% if not r.chequeos %}
 <div class="bg-white rounded-xl shadow-sm p-8 text-center text-gray-500">
-  Todavía no hay chequeos{% if desde_texto %} desde esa fecha{% endif %}. El monitor empieza a registrar cuando el procesador de tareas está en marcha.
+  Todavía no hay chequeos{% if desde_texto or hasta_texto %} en esas fechas{% endif %}. El monitor empieza a registrar cuando el procesador de tareas está en marcha.
 </div>
 {% else %}
 <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -31,7 +35,7 @@
   <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-primario-500">
     <p class="text-xs text-gray-500 uppercase font-semibold">Período medido</p>
     <p class="text-lg font-bold text-primario-700">{{ r.desde|date:"d-m-Y H:i" }}</p>
-    <p class="text-xs text-gray-400">hasta ahora · {{ r.horas_total|floatformat:1 }} h medidas</p>
+    <p class="text-xs text-gray-400">hasta {% if hasta_texto %}{{ r.hasta|date:"d-m-Y H:i" }}{% else %}ahora{% endif %} · {{ r.horas_total|floatformat:1 }} h medidas</p>
   </div>
   <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-amber-500">
     <p class="text-xs text-gray-500 uppercase font-semibold">Tiempo no disponible</p>

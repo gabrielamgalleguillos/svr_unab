@@ -35,6 +35,7 @@
       <a href="{% url 'priorizacion:indicadores' %}" class="nav-boton {% if app == 'priorizacion' and vista == 'indicadores' %}nav-activo{% endif %}"><i class="fas fa-chart-line mr-1"></i>Indicadores</a>
       {% endif %}
       {% if user.is_superuser %}
+      <a href="{% url 'reportes:metricas' %}" class="nav-boton {% if app == 'reportes' and vista == 'metricas' %}nav-activo{% endif %}"><i class="fas fa-bullseye mr-1"></i>Métricas</a>
       <a href="{% url 'reportes:disponibilidad' %}" class="nav-boton {% if app == 'reportes' and vista == 'disponibilidad' %}nav-activo{% endif %}"><i class="fas fa-heart-pulse mr-1"></i>Disponibilidad</a>
       <a href="{% url 'core:usuarios' %}" class="nav-boton {% if app == 'core' and vista in 'usuarios usuario_nuevo usuario_editar usuario_clave' %}nav-activo{% endif %}"><i class="fas fa-users-gear mr-1"></i>Administración</a>
       {% endif %}

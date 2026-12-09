@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Métricas OE1 a OE4{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+  <div>
+    <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-bullseye mr-2 text-primario-600"></i>Métricas de los objetivos específicos</h2>
+    <p class="text-xs text-gray-500 mt-1">Del {{ desde|date:"d-m-Y" }} al {{ hasta|date:"d-m-Y" }} · criterios de éxito de la Tabla 4 del informe · {{ cumplen }} de {{ filas|length }} cumplen{% if sin_datos %}, {{ sin_datos }} sin datos{% endif %}</p>
+  </div>
+  <form method="get" class="flex items-end gap-2 text-sm flex-wrap">
+    <div>
+      <label class="etiqueta" for="desde">Desde</label>
+      <input type="date" id="desde" name="desde" value="{{ desde|date:'Y-m-d' }}" class="campo">
+    </div>
+    <div>
+      <label class="etiqueta" for="hasta">Hasta (inclusive)</label>
+      <input type="date" id="hasta" name="hasta" value="{{ hasta|date:'Y-m-d' }}" class="campo">
+    </div>
+    <button type="submit" class="boton-secundario">Ver</button>
+    <a href="?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&formato=csv" class="boton-primario"><i class="fas fa-file-csv mr-1"></i>Descargar CSV</a>
+  </form>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+  {% for f in filas %}
+  <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 {% if f.cumple is None %}border-gray-300{% elif f.cumple %}border-green-500{% else %}border-red-500{% endif %} space-y-2">
+    <div class="flex items-start justify-between gap-2">
+      <p class="text-xs text-gray-500 uppercase font-semibold"><span class="text-primario-700">{{ f.objetivo }}</span> · {{ f.nombre }}</p>
+      {% if f.cumple is None %}<span class="insignia bg-gray-100 text-gray-500">Sin datos</span>
+      {% elif f.cumple %}<span class="insignia bg-green-100 text-green-700">Cumple</span>
+      {% else %}<span class="insignia bg-red-100 text-red-700">No cumple</span>{% endif %}
+    </div>
+    <p class="text-3xl font-bold {% if f.cumple is None %}text-gray-400{% elif f.cumple %}text-green-600{% else %}text-red-600{% endif %}">
+      {% if f.valor is None %}–{% else %}{{ f.valor }}{% if f.unidad %} {{ f.unidad }}{% endif %}{% endif %}
+    </p>
+    <p class="text-xs text-gray-600">Criterio: <b>{{ f.criterio }}</b>{% if f.detalle %} · {{ f.detalle }}{% endif %}</p>
+    <p class="text-xs text-gray-400">{{ f.formula }}</p>
+  </div>
+  {% endfor %}
+</div>
+
+<p class="text-xs text-gray-400 px-1"><i class="fas fa-circle-info mr-1"></i>Elija como período los días del piloto. Los enrolamientos cuentan por la fecha en que terminaron; para incluir los de la prueba de usabilidad, empiece el período el día en que se hicieron. La disponibilidad se mide desde el primer chequeo del período.</p>
+{% endblock %}
