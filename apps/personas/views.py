@@ -170,7 +170,10 @@ def lote_estado(request, pk):
 @roles.rol_requerido(roles.ADMIN_CASOS)
 def sugerencias(request):
     """Sugerencias de dirección mientras se escribe (formulario de personas)."""
-    return JsonResponse({"sugerencias": geocodificacion.sugerir(request.GET.get("q", ""))})
+    sugerencias = geocodificacion.sugerir(request.GET.get("q", ""))
+    if sugerencias is None:
+        return JsonResponse({"sugerencias": [], "disponible": False})
+    return JsonResponse({"sugerencias": sugerencias})
 
 
 @require_GET

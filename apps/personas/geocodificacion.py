@@ -103,8 +103,17 @@ def _sugerencia(feature: dict) -> dict | None:
     }
 
 
-def sugerir(texto: str, limite: int = 6) -> list[dict]:
-    """Sugerencias de dirección mientras se escribe (Photon). Se guardan en caché 1 día."""
+CLAVE_PHOTON_CAIDO = "photon:caido"
+PAUSA_PHOTON_CAIDO = 120  # segundos sin volver a consultar Photon tras una falla
+
+
+def sugerir(texto: str, limite: int = 6) -> list[dict] | None:
+    """Sugerencias de dirección mientras se escribe (Photon). Se guardan en caché 1 día.
+
+    Devuelve None si el servicio no responde: el formulario avisa que use «Ubicar dirección
+    en el mapa» (Nominatim, una consulta por clic). Tras una falla no se reintenta durante
+    2 minutos, para no dejar cada tecla esperando a un servicio caído.
+    """
     texto = " ".join(texto.split())
     if len(texto) < 4:
         return []
@@ -112,17 +121,20 @@ def sugerir(texto: str, limite: int = 6) -> list[dict]:
     guardadas = cache.get(clave)
     if guardadas is not None:
         return guardadas
+    if cache.get(CLAVE_PHOTON_CAIDO):
+        return None
     try:
         respuesta = requests.get(
             URL_PHOTON,
             params=[("q", texto), ("limit", limite * 2), ("bbox", CAJA_CHILE),
                     ("layer", "house"), ("layer", "street")],
-            headers={"User-Agent": settings.NOMINATIM_USER_AGENT}, timeout=8)
+            headers={"User-Agent": settings.NOMINATIM_USER_AGENT}, timeout=4)
         respuesta.raise_for_status()
         features = respuesta.json().get("features", [])
     except (requests.RequestException, ValueError):
-        logger.exception("Falló la búsqueda de sugerencias para %s", texto)
-        return []
+        logger.warning("Photon no respondió a la búsqueda de sugerencias", exc_info=True)
+        cache.set(CLAVE_PHOTON_CAIDO, True, PAUSA_PHOTON_CAIDO)
+        return None
     vistas, sugerencias = set(), []
     for feature in features:
         s = _sugerencia(feature)

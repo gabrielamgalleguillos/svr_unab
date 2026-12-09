@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block titulo %}{% if visita %}Editar visita{% else %}Registrar visita{% endif %}{% endblock %}
 
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+
 {% block contenido %}
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
   <div class="bg-white rounded-xl shadow-sm p-6 space-y-3 text-sm">
@@ -53,4 +58,98 @@
     </div>
   </form>
 </div>
+
+<!-- Para reconocer a la persona en la visita: fotos y ubicación de la verificación -->
+<div class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+  <h3 class="font-semibold text-gray-700"><i class="fas fa-id-badge mr-2 text-primario-600"></i>Identificación de la persona</h3>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="space-y-3">
+      <p class="etiqueta">Fotos</p>
+      {% if not ver_fotos %}
+      <p class="text-sm text-gray-500">Su usuario no tiene permiso para ver imágenes biométricas.</p>
+      {% elif not referencia and not selfies %}
+      <p class="text-sm text-gray-500">No hay fotos disponibles (sin enrolamiento vigente o imágenes eliminadas).</p>
+      {% else %}
+      <div id="fotos" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {% if referencia %}
+        <figure class="text-center">
+          <img data-src="{% url 'biometria:imagen' referencia.pk %}?motivo={{ motivo_imagen|urlencode }}" alt="Selfie del enrolamiento" class="w-full aspect-[3/4] object-cover rounded-xl border bg-slate-100">
+          <figcaption class="text-xs text-gray-500 mt-1">Enrolamiento · {{ referencia.creado_en|date:"d-m-Y" }}</figcaption>
+        </figure>
+        {% endif %}
+        {% for s in selfies %}
+        <figure class="text-center">
+          <img data-src="{% url 'biometria:imagen' s.pk %}?motivo={{ motivo_imagen|urlencode }}" alt="Selfie de la verificación {{ forloop.counter }}" class="w-full aspect-[3/4] object-cover rounded-xl border bg-slate-100">
+          <figcaption class="text-xs text-gray-500 mt-1">Verificación · {{ s.creado_en|date:"d-m-Y H:i" }}</figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+      <button type="button" id="btn-fotos" class="boton-secundario"><i class="fas fa-eye mr-1"></i> Ver fotos</button>
+      <p class="text-xs text-gray-500"><i class="fas fa-lock mr-1"></i>Son datos biométricos: se muestran solo al pedirlas y cada vista queda registrada con su usuario.</p>
+      {% endif %}
+    </div>
+    <div class="space-y-3">
+      <p class="etiqueta">Ubicación</p>
+      {% if mapa_identificacion.domicilio or mapa_identificacion.verificacion %}
+      <div id="mapa-visita" class="h-72 rounded-xl border"></div>
+      <div class="text-xs text-gray-600 space-y-1">
+        {% if mapa_identificacion.domicilio %}<p><span class="inline-block w-3 h-3 rounded-full align-middle mr-1" style="background:#4338ca"></span>Domicilio y geocerca ({{ mapa_identificacion.domicilio.radio }} m)</p>{% endif %}
+        {% if mapa_identificacion.verificacion %}
+        <p><span class="inline-block w-3 h-3 rounded-full align-middle mr-1" style="background:#ef4444"></span>Desde donde verificó · {{ mapa_identificacion.verificacion.hora }}{% if intento.distancia_metros is not None %} · a {{ intento.distancia_metros|floatformat:0 }} m del domicilio{% endif %}{% if intento.precision_metros %} · precisión del GPS ± {{ intento.precision_metros|floatformat:0 }} m{% endif %}</p>
+        {% else %}
+        <p class="text-gray-500">Todavía no hay una verificación con ubicación.</p>
+        {% endif %}
+      </div>
+      {% else %}
+      <p class="text-sm text-gray-500">No hay ubicaciones registradas.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{{ mapa_identificacion|json_script:"datos-identificacion" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  // Las fotos se piden al servidor solo al tocar «Ver fotos» (cada vista queda auditada)
+  const boton = document.getElementById('btn-fotos');
+  if (boton) boton.addEventListener('click', function () {
+    document.querySelectorAll('#fotos img[data-src]').forEach(function (img) {
+      img.src = img.dataset.src;
+      img.removeAttribute('data-src');
+    });
+    document.getElementById('fotos').classList.remove('hidden');
+    boton.remove();
+  });
+
+  const datos = JSON.parse(document.getElementById('datos-identificacion').textContent);
+  const div = document.getElementById('mapa-visita');
+  if (!div || typeof L === 'undefined') return;
+  const mapa = L.map(div);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    referrerPolicy: 'strict-origin-when-cross-origin',
+  }).addTo(mapa);
+  // El texto del mapa se arma como nodo de texto, no como HTML, para no interpretar los datos
+  function texto(t) { const el = document.createElement('span'); el.textContent = t; return el; }
+  const limites = [];
+  if (datos.domicilio) {
+    const d = datos.domicilio;
+    L.circle([d.lat, d.lon], { radius: d.radio, color: '#4338ca', fillOpacity: 0.12 }).addTo(mapa);
+    L.circleMarker([d.lat, d.lon], { radius: 7, color: '#4338ca', fillColor: '#4338ca', fillOpacity: 1 })
+      .addTo(mapa).bindTooltip(texto('Domicilio: ' + d.texto));
+    limites.push([d.lat, d.lon]);
+  }
+  if (datos.verificacion) {
+    const v = datos.verificacion;
+    if (v.precision) L.circle([v.lat, v.lon], { radius: v.precision, color: '#ef4444', weight: 1, fillOpacity: 0.08 }).addTo(mapa);
+    L.circleMarker([v.lat, v.lon], { radius: 7, color: '#ef4444', fillColor: '#ef4444', fillOpacity: 1 })
+      .addTo(mapa).bindTooltip(texto('Verificó desde aquí · ' + v.hora));
+    limites.push([v.lat, v.lon]);
+  }
+  if (limites.length > 1) mapa.fitBounds(limites, { padding: [40, 40], maxZoom: 17 });
+  else mapa.setView(limites[0], 17);
+})();
+</script>
 {% endblock %}

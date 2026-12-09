@@ -50,6 +50,8 @@
   transition: background-color 0.15s;
 }
 .boton-primario:hover { background: var(--primario-800); }
+/* Botón destacado para la acción principal en el celular (p. ej., sacar la selfie a mano, QA-04) */
+.boton-primario.boton-grande { font-size: 1.125rem; padding: 1rem; border-radius: 0.75rem; }
 .boton-primario:disabled, .boton-primario:disabled:hover {
   background: var(--primario-700);
   opacity: 0.45;

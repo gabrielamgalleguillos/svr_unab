@@ -421,3 +421,19 @@ def test_exportar_csv_queda_auditado(client, datos_persona, admin_casos, carabin
     assert filas[1][6] == "R-GEO-01"
     registro = Auditoria.objects.get(accion="exportar_listado")
     assert registro.detalle["filas"] == 1 and registro.detalle["prioridad"] == "ALTA"
+
+
+def test_visita_muestra_fotos_y_ubicacion_para_identificar(client, persona, carabinero):
+    """Al registrar la visita se ven las selfies y desde dónde verificó (sin auditar hasta pedirlas)."""
+    c = caso(persona, dentro=False).clasificacion
+    selfie = ImagenCifrada.objects.get(tipo=ImagenCifrada.Tipo.SELFIE_VERIFICACION)
+    client.force_login(carabinero)
+    pagina = client.get(reverse("priorizacion:visita_nueva", args=[persona.pk]),
+                        {"caso": c.pk}).content.decode()
+    assert f'data-src="{reverse("biometria:imagen", args=[selfie.pk])}' in pagina
+    assert "Desde donde verificó" in pagina and "a 900 m del domicilio" in pagina
+    assert '"verificacion": {"lat": ' in pagina
+    assert not AccesoImagen.objects.exists()  # las fotos solo se cargan al tocar «Ver fotos»
+    # Sin caso también muestra la última verificación de la persona
+    pagina = client.get(reverse("priorizacion:visita_nueva", args=[persona.pk])).content.decode()
+    assert f'data-src="{reverse("biometria:imagen", args=[selfie.pk])}' in pagina

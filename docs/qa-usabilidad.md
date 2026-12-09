@@ -33,6 +33,52 @@ Los hallazgos de gravedad media y baja quedan pendientes.
 
 No se pudo probar con la cámara ni el GPS reales, porque el navegador de prueba los bloquea. Tampoco se usaron fotos de rostros. Esta evaluación **no reemplaza** la prueba con 3 a 5 personas: la hoja «Registro» (tiempos, SUS y comentarios) queda para los participantes reales.
 
+## Resultados de la prueba con participantes (09-12-2026)
+
+Participaron 5 personas con su propio celular: 4 iPhone con Safari y 1 Android (Xiaomi) con Chrome. Cada una hizo la T1 y la T2, y respondió un cuestionario enviado por WhatsApp. Las respuestas son **autorreportadas**, porque no hubo observación directa. El detalle está en la planilla.
+
+| Indicador | Resultado |
+|---|---|
+| Completaron T1 y T2 | 5 de 5 |
+| Sin ayuda | 5 de 5 (según su propia respuesta) |
+| Tiempo de enrolamiento (sistema) | P1 120 s, P2 130 s, P3 103 s, P4 234 s, P5 94 s; promedio 136,2 s, todos bajo la meta de 300 s |
+| Foto de la cédula | 2 personas al primer intento; 3 necesitaron 2 intentos |
+| Permisos de ubicación y cámara | 5 de 5 los aceptaron |
+| Entendieron que el proceso terminó | 5 de 5 |
+| SUS | 92,5 a 100; promedio 96 (sobre 68 se considera sobre el promedio) |
+
+**Verificaciones registradas por el sistema:**
+- Las 5 quedaron completadas, con el RUN correcto y el rostro aprobado.
+- 4 quedaron dentro de la geocerca.
+- Una (P1) quedó fuera, a 176 m. Fue por cómo se preparó la prueba (el punto de la geocerca), no por un problema de uso.
+
+**Hallazgos nuevos (9 a 12 en la hoja «Hallazgos»):**
+
+| # | Hallazgo | Gravedad | Quién |
+|---|---|---|---|
+| 9 | El botón para sacar la selfie a mano se ve poco | Media | P5 |
+| 10 | La foto de la cédula sale borrosa al primer intento | Baja | P1, P2 y P4 |
+| 11 | Mucho texto en las pantallas de las fotos | Baja | P5 |
+| 12 | Inquieta que el enlace se pueda abrir en cualquier navegador | Baja | P5 |
+
+Ningún hallazgo es de gravedad alta.
+
+**Corregido (09-12-2026): el hallazgo 9.** El botón «Tomar la foto ahora» de la selfie ahora:
+- aparece a los 8 s (antes a los 15 s);
+- es grande y del color principal;
+- hace que la pantalla se desplace hasta él.
+
+Aplica al enrolamiento y a la verificación. Se comprobó en el navegador: el botón sigue oculto a los 7 s y está visible a los 8,5 s. Las pruebas automatizadas de biometría y verificación pasan (102).
+
+**Aspectos positivos mencionados:**
+- el borde que se pone verde al encuadrar;
+- que se abra sola la cámara correcta: la trasera para la cédula y la frontal para la selfie.
+
+**Limitaciones:**
+- 5 participantes, sin observación directa.
+- Solo un celular Android.
+- Un SUS tan alto con 5 personas cercanas al proyecto se lee como indicativo, no como concluyente.
+
 ## Antes de empezar
 
 1. **Consentimiento versión 1.1:** ya indica el correo para ejercer los derechos (D1 de `qa-dpia.md`, resuelto). Los participantes son personas reales y lo aceptan antes de enrolarse.

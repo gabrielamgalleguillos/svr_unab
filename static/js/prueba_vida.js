@@ -10,6 +10,7 @@
 (function () {
   const OVALO = { ancho: 0.62, alto: 0.66 };  // fracción del recuadro visible (igual que el CSS de #marco)
   const COLORES = { nada: 'rgba(255,255,255,0.7)', visto: 'rgba(250,204,21,0.95)', bien: 'rgba(34,197,94,0.95)' };
+  const ESPERA_MANUAL_MS = 8000; // tras este tiempo se ofrece sacar la foto a mano
   const INSTRUCCIONES = ['Ubique su rostro dentro del óvalo', 'Parpadee una vez', 'Gire un poco la cabeza hacia un lado', 'Vuelva a mirar de frente'];
 
   function distancia(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -27,6 +28,12 @@
     chip(nombre, listo) {
       const el = document.querySelector(`[data-reto="${nombre}"]`);
       if (el) el.className = listo ? 'insignia bg-green-100 text-green-700' : 'insignia bg-gray-100 text-gray-500';
+    }
+
+    mostrarManual() {
+      if (!this.botonManual.classList.contains('hidden')) return;
+      this.botonManual.classList.remove('hidden');
+      this.botonManual.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
 
     detener() {
@@ -59,10 +66,10 @@
         }
         return;
       }
-      // Si la guía no funciona en este teléfono, se permite sacar la foto a mano
-      this.respaldo = setTimeout(() => this.botonManual.classList.remove('hidden'), 15000);
+      // Si la guía no funciona en este teléfono, se permite sacar la foto a mano (QA-04: a los 8 s y bien visible)
+      this.respaldo = setTimeout(() => this.mostrarManual(), ESPERA_MANUAL_MS);
       this.botonManual.onclick = () => this.capturar();
-      try { await this.cargarModelos(); } catch (e) { this.botonManual.classList.remove('hidden'); return; }
+      try { await this.cargarModelos(); } catch (e) { this.mostrarManual(); return; }
 
       this.opciones = new faceapi.TinyFaceDetectorOptions({ inputSize: 256, scoreThreshold: 0.4 });
       this.reto = 0;

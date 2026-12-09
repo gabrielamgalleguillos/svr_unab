@@ -17,6 +17,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from apps.biometria.models import Comparacion, ImagenCifrada
 from apps.core import auditoria, roles
 from apps.personas.models import PersonaControlada
+from apps.verificacion.models import IntentoVerificacion
 
 from . import reglas, servicios
 from .forms import FiltroForm, RevisionForm, VisitaForm
@@ -114,6 +115,51 @@ def _caso(persona, clasificacion_pk):
             .filter(pk=clasificacion_pk, instancia__persona=persona).first())
 
 
+MOTIVO_IMAGEN_VISITA = "Identificación de la persona en la visita presencial"
+
+
+def _identificacion(request, persona, caso):
+    """Fotos y ubicación para reconocer a la persona en la visita.
+
+    - Fotos: la selfie del enrolamiento vigente y las selfies de la verificación del caso
+      (o de la última verificación). Se cargan solo al pedirlas y cada vista queda auditada.
+    - Ubicación: el domicilio con su geocerca y el punto desde donde verificó.
+    """
+    intento = None
+    if caso and str(caso.detalle.get("intento", "")).isdigit():
+        intento = IntentoVerificacion.objects.filter(
+            pk=caso.detalle["intento"], token__instancia__persona=persona).first()
+    if intento is None:
+        intento = (IntentoVerificacion.objects
+                   .filter(token__instancia__persona=persona, latitud__isnull=False)
+                   .order_by("-iniciado_en").first())
+    ver_fotos = request.user.has_perm("biometria.ver_imagen_biometrica")
+    referencia = selfies = None
+    if ver_fotos:
+        referencia = (ImagenCifrada.objects
+                      .filter(enrolamiento__persona=persona, enrolamiento__vigente=True,
+                              tipo=ImagenCifrada.Tipo.SELFIE_ENROLAMIENTO,
+                              eliminada_en__isnull=True)
+                      .order_by("-creado_en").first())
+        selfies = (list(ImagenCifrada.objects.filter(
+            intento=intento, tipo=ImagenCifrada.Tipo.SELFIE_VERIFICACION,
+            eliminada_en__isnull=True).order_by("creado_en")) if intento else [])
+    domicilio = persona.domicilio_vigente
+    mapa = {
+        "domicilio": ({"lat": float(domicilio.latitud), "lon": float(domicilio.longitud),
+                       "radio": domicilio.radio_metros,
+                       "texto": f"{domicilio.direccion_texto}, {domicilio.comuna}"}
+                      if domicilio else None),
+        "verificacion": ({"lat": float(intento.latitud), "lon": float(intento.longitud),
+                          "precision": intento.precision_metros,
+                          "hora": timezone.localtime(intento.iniciado_en).strftime("%d-%m-%Y %H:%M")}
+                         if intento and intento.latitud is not None else None),
+    }
+    return {"ver_fotos": ver_fotos, "referencia": referencia, "selfies": selfies,
+            "intento": intento, "mapa_identificacion": mapa,
+            "motivo_imagen": MOTIVO_IMAGEN_VISITA}
+
+
 @require_http_methods(["GET", "POST"])
 @solo_carabineros
 def visita_nueva(request, persona_pk):
@@ -134,6 +180,7 @@ def visita_nueva(request, persona_pk):
     return render(request, "priorizacion/visita.html", {
         "form": form, "persona": persona, "caso": caso,
         "regla_texto": reglas.DESCRIPCION.get(caso.regla_codigo, "") if caso else "",
+        **_identificacion(request, persona, caso),
     })
 
 
@@ -155,6 +202,7 @@ def visita_editar(request, pk):
     return render(request, "priorizacion/visita.html", {
         "form": form, "persona": visita.persona, "caso": caso, "visita": visita,
         "regla_texto": reglas.DESCRIPCION.get(caso.regla_codigo, "") if caso else "",
+        **_identificacion(request, visita.persona, caso),
     })
 
 

@@ -245,3 +245,18 @@ def test_editar_con_la_direccion_en_minusculas_no_crea_otro_domicilio(client, ad
                  "comuna": "santiago", "region": "metropolitana",
                  "latitud": str(d.latitud), "longitud": str(d.longitud)})
     assert persona.domicilios.count() == 1
+
+
+def test_sugerencias_avisan_si_photon_no_responde(client, admin_casos):
+    """Si Photon no responde se avisa al formulario y no se reintenta en cada tecla."""
+    from django.core.cache import cache
+    cache.delete(geocodificacion.CLAVE_PHOTON_CAIDO)
+    client.force_login(admin_casos)
+    with mock.patch.object(geocodificacion.requests, "get",
+                           side_effect=geocodificacion.requests.Timeout) as get:
+        datos = client.get(reverse("personas:sugerencias"), {"q": "copao 304, puente alto"}).json()
+        otra = client.get(reverse("personas:sugerencias"), {"q": "copao 304"}).json()
+    assert datos == {"sugerencias": [], "disponible": False}
+    assert otra == {"sugerencias": [], "disponible": False}
+    assert get.call_count == 1
+    cache.delete(geocodificacion.CLAVE_PHOTON_CAIDO)
