@@ -24,6 +24,8 @@ from .forms import FiltroForm, RevisionForm, VisitaForm
 from .models import Clasificacion, VisitaPresencial
 
 solo_carabineros = roles.rol_requerido(roles.CARABINEROS)
+# El administrador de casos consulta todo y decide la revisión manual, pero no registra visitas
+ambos_roles = roles.rol_requerido(roles.CARABINEROS, roles.ADMIN_CASOS)
 DIAS_INDICADORES = (7, 14, 30)
 
 
@@ -33,7 +35,7 @@ def _filtros(request):
 
 
 @require_GET
-@solo_carabineros
+@ambos_roles
 def listado(request):
     form, f = _filtros(request)
     filas = servicios.listado(f["fecha"], f["comuna"], f["prioridad"])
@@ -52,7 +54,7 @@ def _celda(valor) -> str:
 
 
 @require_GET
-@solo_carabineros
+@ambos_roles
 def exportar(request):
     """Listado priorizado en CSV para trabajar sin conexión (S3-07). Queda auditado."""
     _, f = _filtros(request)
@@ -86,7 +88,7 @@ def exportar(request):
 
 
 @require_GET
-@solo_carabineros
+@ambos_roles
 def mapa(request):
     form, f = _filtros(request)
     filas = servicios.listado(f["fecha"], f["comuna"], f["prioridad"])
@@ -99,7 +101,7 @@ def mapa(request):
 # --- Visitas presenciales (S3-04) ------------------------------------------------------
 
 @require_GET
-@solo_carabineros
+@ambos_roles
 def visitas(request):
     desde = timezone.now() - timedelta(days=30)
     lista = (VisitaPresencial.objects.filter(fecha_visita__gte=desde)
@@ -217,7 +219,7 @@ def _pendientes_de_revision():
 
 
 @require_GET
-@solo_carabineros
+@ambos_roles
 def revisiones(request):
     resueltas = (Clasificacion.objects.filter(reclasificada_por__isnull=False)
                  .select_related("instancia__persona", "reclasificada_por")
@@ -227,7 +229,7 @@ def revisiones(request):
 
 
 @require_http_methods(["GET", "POST"])
-@solo_carabineros
+@ambos_roles
 def revision(request, pk):
     clasificacion = get_object_or_404(
         Clasificacion.objects.select_related("instancia__persona", "reclasificada_por"), pk=pk)
@@ -274,7 +276,7 @@ def revision(request, pk):
 # --- Indicadores (S3-05) ---------------------------------------------------------------
 
 @require_GET
-@solo_carabineros
+@ambos_roles
 def indicadores(request):
     dias = request.GET.get("dias", "14")
     dias = int(dias) if dias.isdigit() and int(dias) in DIAS_INDICADORES else 14

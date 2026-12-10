@@ -1,4 +1,4 @@
-"""Administración de usuarios desde el sitio (solo superusuario)."""
+"""Administración de usuarios desde el sitio (superusuario y administrador de casos)."""
 import pytest
 from django.urls import reverse
 
@@ -28,9 +28,31 @@ def datos_nuevo(**extra):
 
 
 @pytest.mark.parametrize("ruta", ["core:usuarios", "core:usuario_nuevo"])
-def test_solo_el_superusuario_entra(client, admin_casos, ruta):
+def test_entran_el_superusuario_y_el_administrador_de_casos(client, admin_casos, carabinero,
+                                                             superusuario, ruta):
+    for usuario, codigo in ((carabinero, 403), (admin_casos, 200), (superusuario, 200)):
+        client.force_login(usuario)
+        assert client.get(reverse(ruta)).status_code == codigo
+
+
+def test_el_administrador_de_casos_crea_usuarios_pero_no_superusuarios(client, admin_casos,
+                                                                        superusuario):
     client.force_login(admin_casos)
-    assert client.get(reverse(ruta)).status_code == 403
+    resp = client.post(reverse("core:usuario_nuevo"),
+                       datos_nuevo(is_superuser="on", is_staff="on"))
+    assert resp.status_code == 302
+    nuevo = Usuario.objects.get(email="ana.ficticia@svr.test")
+    assert not nuevo.is_superuser and not nuevo.is_staff
+    assert roles.tiene_rol(nuevo, roles.CARABINEROS)
+    assert Auditoria.objects.filter(accion="crear_usuario", usuario=admin_casos).exists()
+    # Tampoco puede cambiarle la contraseña ni los datos a la responsable del sistema
+    hash_antes = superusuario.password
+    for ruta in ("core:usuario_editar", "core:usuario_clave"):
+        assert client.get(reverse(ruta, args=[superusuario.pk])).status_code == 404
+        assert client.post(reverse(ruta, args=[superusuario.pk]),
+                           {"clave": CLAVE, "clave2": CLAVE}).status_code == 404
+    superusuario.refresh_from_db()
+    assert superusuario.password == hash_antes
 
 
 def test_crea_funcionario_con_rol_y_auditoria(cliente_super):

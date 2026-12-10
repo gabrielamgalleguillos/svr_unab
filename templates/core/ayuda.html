@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block titulo %}Ayuda{% endblock %}
+
+{% block contenido %}
+<div class="bg-white rounded-xl shadow-sm px-6 py-4">
+  <h2 class="font-bold text-gray-800 text-lg"><i class="fas fa-circle-question mr-2 text-primario-600"></i>Manual de usuario</h2>
+  <p class="text-sm text-gray-500 mt-1">Cómo usar el Sistema de Verificación Remota (SVR) según su rol. El SVR apoya la fiscalización de la reclusión parcial nocturna: no reemplaza la visita presencial, ayuda a decidir a quién visitar primero.</p>
+  <nav class="flex flex-wrap gap-2 mt-3 text-sm">
+    {% if ver_responsable %}<a href="#responsable" class="boton-secundario"><i class="fas fa-user-shield mr-1"></i>Responsable del sistema</a>{% endif %}
+    {% if ver_admin_casos %}<a href="#admin-casos" class="boton-secundario"><i class="fas fa-folder-open mr-1"></i>Administrador de casos</a>{% endif %}
+    {% if ver_carabineros %}<a href="#carabineros" class="boton-secundario"><i class="fas fa-shield-halved mr-1"></i>Funcionario de Carabineros</a>{% endif %}
+    <a href="#persona" class="boton-secundario"><i class="fas fa-mobile-screen mr-1"></i>Lo que ve la persona controlada</a>
+    <a href="#preguntas" class="boton-secundario"><i class="fas fa-life-ring mr-1"></i>Problemas frecuentes</a>
+  </nav>
+</div>
+
+{% if not ver_admin_casos and not ver_carabineros %}
+<div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-6 py-4 text-sm">
+  Su cuenta no tiene un rol asignado. Pida a la responsable del sistema que le asigne «Administrador de casos» o «Funcionario de Carabineros».
+</div>
+{% endif %}
+
+{% if ver_responsable %}
+<section id="responsable" class="bg-white rounded-xl shadow-sm px-6 py-5 space-y-4 text-sm text-gray-700 manual">
+  <h3 class="font-bold text-gray-800 text-base"><i class="fas fa-user-shield mr-2 text-primario-600"></i>Responsable del sistema</h3>
+  <p>Tiene acceso a todo lo que ven los otros dos roles (sus manuales están más abajo) y además a dos pantallas propias: Métricas y Disponibilidad. La administración de usuarios la comparte con el administrador de casos, pero solo usted puede gestionar cuentas de superusuario.</p>
+
+  <h4>1. Administración de usuarios</h4>
+  <p>Igual que el administrador de casos (vea el punto 6 de su manual). Las cuentas de superusuario no aparecen editables en esa pantalla: se gestionan desde el panel de Django (<code>/admin/</code>).</p>
+
+  <h4>2. Métricas</h4>
+  <p>Muestra las siete métricas de los objetivos OE1 a OE4 (Tabla 4 del informe) con su valor, el criterio de éxito, si cumple y la fórmula. Elija <b>Desde</b> y <b>Hasta</b> con los días del piloto y presione <b>Ver</b>; <b>Descargar CSV</b> entrega la misma tabla para Excel.</p>
+
+  <h4>3. Disponibilidad</h4>
+  <p>El sistema se consulta a sí mismo cada minuto por su dirección pública. La pantalla muestra el porcentaje de tiempo disponible (meta: 99 % o más) y cada caída con su causa. Use el filtro <b>Hasta</b> para medir solo el período que le interese. Si el computador se apaga o suspende, ese tiempo cuenta como caída.</p>
+
+  <h4>4. Antes de cada jornada</h4>
+  <ol>
+    <li>Encienda MySQL en el panel de XAMPP y abra Docker Desktop (allí corre el servidor de WhatsApp).</li>
+    <li>Ejecute <code>scripts\tunel.ps1</code>: muestra la dirección pública del día. Esa dirección cambia cada vez que se reinicia.</li>
+    <li>Para el SMS, el celular con SMS Gateway debe estar en el mismo Wi-Fi que el computador.</li>
+    <li>Al terminar, cierre el túnel con Ctrl+C y detenga MySQL en XAMPP <b>antes</b> de apagar el computador.</li>
+  </ol>
+</section>
+{% endif %}
+
+{% if ver_admin_casos %}
+<section id="admin-casos" class="bg-white rounded-xl shadow-sm px-6 py-5 space-y-4 text-sm text-gray-700 manual">
+  <h3 class="font-bold text-gray-800 text-base"><i class="fas fa-folder-open mr-2 text-primario-600"></i>Administrador de casos</h3>
+  <p>Registra a las personas controladas, define su domicilio y su horario, las enrola, lanza controles, sigue la priorización y resuelve la revisión manual de las verificaciones.</p>
+
+  <h4>1. Registrar una persona</h4>
+  <ol>
+    <li>Entre a <b>Personas</b> y presione <b>Agregar</b>.</li>
+    <li>Complete RUN, nombres, apellidos, teléfono celular (con +56), correo (opcional), canal preferido, horario de control y fechas de la pena.</li>
+    <li>En <b>Dirección</b> escriba «calle número, comuna» y elija una sugerencia, o presione <b>Ubicar</b>. Revise en el mapa que el punto quede sobre la casa; puede arrastrarlo.</li>
+    <li>Ajuste el <b>radio de la geocerca</b>: el área alrededor del domicilio dentro de la cual la verificación se considera en casa.</li>
+    <li>Presione <b>Guardar</b>. La persona queda «Pendiente de enrolamiento».</li>
+  </ol>
+  <p>Para muchas personas a la vez use <b>Importar</b>: descargue la plantilla Excel, complétela, súbala y revise el resultado de cada fila.</p>
+
+  <h4>2. Enrolar (registrar su rostro)</h4>
+  <ol>
+    <li>En la ficha de la persona presione <b>Generar enlace de enrolamiento</b> y luego <b>Enviar por WhatsApp</b> o <b>Enviar por SMS</b>. Si la persona está con usted, también puede escanear el código QR que aparece.</li>
+    <li>La persona abre el enlace en su celular, lee y acepta el consentimiento, ingresa su RUN, fotografía su cédula y se toma una selfie.</li>
+    <li>Si el rostro coincide con la cédula, el enrolamiento se aprueba solo y la persona queda «Activa».</li>
+    <li>Si no se pudo confirmar, la ficha muestra las fotos y los botones <b>Aprobar</b> y <b>Rechazar</b>. Compárelas y decida; cada foto que abre queda registrada en la auditoría.</li>
+    <li>Si el enlace venció o la persona tuvo problemas, use <b>Generar nuevo enlace</b>.</li>
+  </ol>
+
+  <h4>3. Editar o dar de baja</h4>
+  <p>Desde la ficha use <b>Editar</b> para corregir datos o el domicilio. Cuando la pena termina, presione <b>Dar de baja</b> e indique el motivo: la persona deja de recibir controles, pero su historial se conserva.</p>
+
+  <h4>4. Controles de verificación</h4>
+  <ul>
+    <li><b>Control diario:</b> el sistema lo envía solo al comenzar el horario de control de cada persona activa.</li>
+    <li><b>Lanzar:</b> envía controles adicionales a <b>Todas</b> las personas activas, a una <b>Muestra aleatoria</b> (elija tamaño y, si quiere, comuna) o a <b>Una persona</b> buscándola por RUN.</li>
+    <li>Cada control dura {{ horas_enlace }} horas más {{ tolerancia }} minutos de tolerancia. Si la persona no verifica en ese tiempo, queda como «No verificó a tiempo».</li>
+  </ul>
+
+  <h4>5. Envíos</h4>
+  <p>Muestra cada mensaje enviado, por qué canal y con qué resultado, y la tasa de entrega de hoy o de todo el período. El sistema prueba primero el canal preferido y, si falla, el siguiente (WhatsApp, SMS, correo). Si todos fallan, reintenta solo a los {{ reintento }} minutos mientras el control siga abierto.</p>
+
+  <h4>6. Administración de usuarios</h4>
+  <ol>
+    <li>Entre a <b>Administración</b> y presione <b>Nuevo usuario</b>.</li>
+    <li>Complete nombre completo, correo (con él se inicia sesión), rol (administrador de casos o funcionario de Carabineros) y una contraseña inicial.</li>
+    <li>Para cambiar la contraseña de alguien use <b>Contraseña</b>; para quitarle el acceso, <b>Editar</b> y desmarque «Cuenta activa». Las cuentas no se borran, para conservar la auditoría.</li>
+    <li>Las cuentas de la responsable del sistema no se pueden editar desde aquí.</li>
+  </ol>
+
+  <h4>7. Priorización, Visitas e Indicadores (consulta)</h4>
+  <p>Puede ver las mismas pantallas que el funcionario de Carabineros para seguir cada caso: <b>Priorización</b> (con el <b>Mapa</b> y <b>Exportar CSV</b>), <b>Visitas</b> e <b>Indicadores</b>. Las visitas las registra solo el funcionario que fue al domicilio; donde él ve <b>Registrar visita</b>, usted ve «Pendiente de visita». El significado de cada resultado está en la tabla del manual de Carabineros.</p>
+
+  <h4>8. Revisión de verificaciones</h4>
+  <p>Al igual que el funcionario de Carabineros, puede resolver las verificaciones diarias en que el rostro no se pudo confirmar:</p>
+  <ol>
+    <li>Entre a <b>Revisión</b> y abra el caso con <b>Revisar</b>. Compare la selfie del enrolamiento con las de la verificación; cada foto que abre queda registrada en la auditoría.</li>
+    <li>Escriba el motivo y presione <b>Confirmar identidad</b> (queda como verificado) o <b>Mantener alerta y visitar</b>.</li>
+    <li>La decisión queda registrada con su nombre. Lo que decida uno de los dos roles ya no lo puede decidir el otro.</li>
+  </ol>
+</section>
+{% endif %}
+
+{% if ver_carabineros %}
+<section id="carabineros" class="bg-white rounded-xl shadow-sm px-6 py-5 space-y-4 text-sm text-gray-700 manual">
+  <h3 class="font-bold text-gray-800 text-base"><i class="fas fa-shield-halved mr-2 text-primario-600"></i>Funcionario de Carabineros</h3>
+  <p>Usa los resultados de las verificaciones para decidir a quién visitar primero, revisa los casos dudosos y registra las visitas.</p>
+
+  <h4>1. Priorización</h4>
+  <p>Muestra una fila por persona con su caso más grave del día, ordenada por prioridad. Use los filtros para elegir la fecha y acotar por comuna o prioridad, y <b>Exportar CSV</b> para llevar la lista en Excel. El botón <b>Mapa</b> muestra los domicilios, sus geocercas y la última ubicación reportada.</p>
+  <table class="w-full text-xs border mt-2">
+    <thead class="bg-gray-50"><tr><th class="text-left p-2">Resultado</th><th class="text-left p-2">Qué significa</th><th class="text-left p-2">Prioridad</th></tr></thead>
+    <tbody>
+      <tr class="border-t"><td class="p-2">Alerta de seguridad</td><td class="p-2">Señales de suplantación, por ejemplo una foto de una pantalla. No va a Revisión: se visita.</td><td class="p-2">Alta</td></tr>
+      <tr class="border-t"><td class="p-2">No verificó a tiempo</td><td class="p-2">No completó el control dentro del plazo.</td><td class="p-2">Alta</td></tr>
+      <tr class="border-t"><td class="p-2">Fuera de la geocerca</td><td class="p-2">El rostro coincide, pero estaba fuera de su domicilio.</td><td class="p-2">Alta</td></tr>
+      <tr class="border-t"><td class="p-2">Fuera de la geocerca y falla biométrica</td><td class="p-2">Fuera del domicilio y el rostro no se confirmó.</td><td class="p-2">Alta</td></tr>
+      <tr class="border-t"><td class="p-2">Falla biométrica</td><td class="p-2">En su domicilio, pero el rostro no se confirmó en {{ intentos_selfie }} intentos. Va a Revisión.</td><td class="p-2">Media</td></tr>
+      <tr class="border-t"><td class="p-2">GPS de baja precisión</td><td class="p-2">La ubicación tuvo un margen de error de más de {{ precision_gps }} m.</td><td class="p-2">Media</td></tr>
+      <tr class="border-t"><td class="p-2">Cumplimiento verificado</td><td class="p-2">Rostro confirmado y dentro de su domicilio a tiempo.</td><td class="p-2">Baja</td></tr>
+    </tbody>
+  </table>
+
+  <h4>2. Revisión</h4>
+  <p>Aquí llegan solo las verificaciones diarias en que el rostro no se pudo confirmar; también las puede resolver el administrador de casos. Los enrolamientos dudosos no van aquí: se resuelven en la ficha de la persona.</p>
+  <ol>
+    <li>Abra el caso con <b>Revisar</b> y compare la selfie del enrolamiento con las de la verificación. Cada foto que abre queda registrada en la auditoría.</li>
+    <li>Escriba el motivo y presione <b>Confirmar identidad</b> (queda como verificado) o <b>Mantener alerta y visitar</b>.</li>
+    <li>Su decisión queda registrada con su nombre y no la cambia una clasificación automática posterior.</li>
+  </ol>
+
+  <h4>3. Visitas</h4>
+  <ol>
+    <li>Desde la priorización presione <b>Registrar visita</b> en la persona que visitó.</li>
+    <li>En «Identificación de la persona» use <b>Ver fotos</b> para confirmar a quién encontró, y revise en el mapa el domicilio y el punto desde donde verificó.</li>
+    <li>Indique la fecha, el resultado (Presente en el domicilio, Ausente, Domicilio no ubicado u Otro) y observaciones, y presione <b>Guardar visita</b>.</li>
+    <li>En <b>Visitas</b> puede corregir solo las visitas que registró usted.</li>
+  </ol>
+
+  <h4>4. Indicadores</h4>
+  <p>Muestra el cumplimiento del período y la reducción de visitas a personas cumplidoras: cuántas visitas se ahorraron gracias a las verificaciones remotas.</p>
+
+  <h4>5. Lanzar y Envíos</h4>
+  <p>Igual que el administrador de casos, puede enviar controles sorpresa desde <b>Lanzar</b> (a todas, a una muestra aleatoria o a una persona por RUN) y ver el resultado de cada mensaje en <b>Envíos</b>.</p>
+</section>
+{% endif %}
+
+<section id="persona" class="bg-white rounded-xl shadow-sm px-6 py-5 space-y-4 text-sm text-gray-700 manual">
+  <h3 class="font-bold text-gray-800 text-base"><i class="fas fa-mobile-screen mr-2 text-primario-600"></i>Lo que ve la persona controlada</h3>
+  <p>La persona no tiene cuenta ni instala nada: todo ocurre en el navegador de su celular desde el enlace que recibe. Sirve para explicarle el proceso.</p>
+  <ol>
+    <li>Recibe un mensaje por WhatsApp, SMS o correo con un enlace personal. El enlace sirve para un solo control y vence en {{ horas_enlace }} horas.</li>
+    <li>Ingresa su RUN. Tiene {{ intentos_run }} intentos; si los agota, debe esperar {{ bloqueo_run }} minutos.</li>
+    <li>Permite que el navegador use su ubicación, estando en su domicilio.</li>
+    <li>Se toma una selfie con buena luz y el rostro descubierto. Si no se confirma, puede intentarlo otra vez ({{ intentos_selfie }} intentos en total).</li>
+    <li>Ve un mensaje de que la verificación terminó. Nunca ve el resultado ni puntajes: eso solo lo ven Carabineros.</li>
+  </ol>
+</section>
+
+<section id="preguntas" class="bg-white rounded-xl shadow-sm px-6 py-5 space-y-3 text-sm text-gray-700 manual">
+  <h3 class="font-bold text-gray-800 text-base"><i class="fas fa-life-ring mr-2 text-primario-600"></i>Problemas frecuentes</h3>
+  <dl class="space-y-3">
+    <div><dt class="font-semibold">El mensaje aparece como «Fallido» en Envíos.</dt><dd>El canal no está disponible (por ejemplo, el servidor de WhatsApp está apagado). El sistema prueba el canal siguiente y, si todos fallan, reintenta a los {{ reintento }} minutos. Avise a la responsable del sistema.</dd></div>
+    <div><dt class="font-semibold">La persona dice que el enlace no funciona.</dt><dd>Puede haber vencido o ya haberse usado. Lance un control nuevo para esa persona desde <b>Lanzar → Una persona</b>.</dd></div>
+    <div><dt class="font-semibold">La cámara no saca la foto sola.</dt><dd>A los pocos segundos aparece el botón grande <b>Tomar la foto ahora</b>.</dd></div>
+    <div><dt class="font-semibold">No aparecen sugerencias al escribir la dirección.</dt><dd>El servicio de direcciones puede estar caído. Escriba «calle número, comuna», presione <b>Ubicar</b> y ajuste el punto en el mapa.</dd></div>
+    <div><dt class="font-semibold">La ubicación sale con baja precisión.</dt><dd>Pídale a la persona activar el GPS del celular y verificar cerca de una ventana o al aire libre dentro del domicilio.</dd></div>
+  </dl>
+</section>
+{% endblock %}

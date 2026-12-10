@@ -1,6 +1,8 @@
 """Administración de cuentas de funcionarios de Carabineros, con el estilo del sitio.
 
-Solo el superusuario crea cuentas, cambia roles y fija contraseñas; cada cambio queda auditado.
+La responsable del sistema (superusuario) y el administrador de casos crean cuentas, cambian roles y
+fijan contraseñas de los dos roles; nadie puede editar una cuenta de superusuario desde aquí.
+Cada cambio queda auditado.
 """
 from functools import wraps
 
@@ -26,7 +28,11 @@ def solo_superusuario(vista):
     return envoltura
 
 
-@solo_superusuario
+# Superusuario o administrador de casos (roles.tiene_rol deja pasar al superusuario)
+administra_usuarios = roles.rol_requerido(roles.ADMIN_CASOS)
+
+
+@administra_usuarios
 def lista(request):
     q = request.GET.get("q", "").strip()
     usuarios = Usuario.objects.prefetch_related("groups").order_by("-is_active", "nombre_completo")
@@ -39,7 +45,7 @@ def lista(request):
     return render(request, "core/usuarios.html", {"pagina": pagina, "q": q})
 
 
-@solo_superusuario
+@administra_usuarios
 def nuevo(request):
     form = UsuarioForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -51,7 +57,7 @@ def nuevo(request):
     return render(request, "core/usuario_form.html", {"form": form, "titulo": "Nuevo usuario"})
 
 
-@solo_superusuario
+@administra_usuarios
 def editar(request, pk):
     usuario = get_object_or_404(Usuario, pk=pk, is_superuser=False)
     form = UsuarioForm(request.POST or None, instance=usuario)
@@ -67,7 +73,7 @@ def editar(request, pk):
                   {"form": form, "titulo": "Editar usuario", "usuario_editado": usuario})
 
 
-@solo_superusuario
+@administra_usuarios
 def clave(request, pk):
     usuario = get_object_or_404(Usuario, pk=pk, is_superuser=False)
     form = ClaveForm(usuario, request.POST or None)

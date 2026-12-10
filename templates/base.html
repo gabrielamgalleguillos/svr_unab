@@ -28,7 +28,7 @@
       <a href="{% url 'personas:lista' %}" class="nav-boton {% if app == 'personas' %}nav-activo{% endif %}"><i class="fas fa-users mr-1"></i>Personas</a>
       <a href="{% url 'verificacion:lanzar' %}" class="nav-boton {% if vista == 'lanzar' %}nav-activo{% endif %}"><i class="fas fa-paper-plane mr-1"></i>Lanzar</a>
       <a href="{% url 'verificacion:envios' %}" class="nav-boton {% if vista == 'envios' and app == 'verificacion' %}nav-activo{% endif %}"><i class="fas fa-list-check mr-1"></i>Envíos</a>
-      {% if es_carabinero %}
+      {% if es_carabinero or es_admin_casos %}
       <a href="{% url 'priorizacion:listado' %}" class="nav-boton {% if app == 'priorizacion' and vista in 'listado mapa' %}nav-activo{% endif %}"><i class="fas fa-ranking-star mr-1"></i>Priorización</a>
       <a href="{% url 'priorizacion:visitas' %}" class="nav-boton {% if app == 'priorizacion' and vista in 'visitas visita_nueva visita_editar' %}nav-activo{% endif %}"><i class="fas fa-clipboard-check mr-1"></i>Visitas</a>
       <a href="{% url 'priorizacion:revisiones' %}" class="nav-boton {% if app == 'priorizacion' and vista in 'revisiones revision' %}nav-activo{% endif %}"><i class="fas fa-user-check mr-1"></i>Revisión</a>
@@ -37,6 +37,8 @@
       {% if user.is_superuser %}
       <a href="{% url 'reportes:metricas' %}" class="nav-boton {% if app == 'reportes' and vista == 'metricas' %}nav-activo{% endif %}"><i class="fas fa-bullseye mr-1"></i>Métricas</a>
       <a href="{% url 'reportes:disponibilidad' %}" class="nav-boton {% if app == 'reportes' and vista == 'disponibilidad' %}nav-activo{% endif %}"><i class="fas fa-heart-pulse mr-1"></i>Disponibilidad</a>
+      {% endif %}
+      {% if es_admin_casos %}
       <a href="{% url 'core:usuarios' %}" class="nav-boton {% if app == 'core' and vista in 'usuarios usuario_nuevo usuario_editar usuario_clave' %}nav-activo{% endif %}"><i class="fas fa-users-gear mr-1"></i>Administración</a>
       {% endif %}
       {% endwith %}
@@ -46,6 +48,7 @@
       <i class="fas fa-user-circle text-lg"></i>
       <span>{{ user.nombre_completo|default:user.email }}</span>
       <span class="bg-primario-500 text-white text-xs px-2 py-0.5 rounded-full">{{ rol_usuario }}</span>
+      <a href="{% url 'core:ayuda' %}" title="Ayuda: manual de usuario" aria-label="Ayuda" class="hover:text-white ml-1 {% if request.resolver_match.url_name == 'ayuda' %}text-white{% endif %}"><i class="fas fa-circle-question text-lg"></i></a>
       <form method="post" action="{% url 'core:logout' %}" class="inline">
         {% csrf_token %}
         <button type="submit" title="Cerrar sesión" class="hover:text-white ml-1"><i class="fas fa-right-from-bracket"></i></button>

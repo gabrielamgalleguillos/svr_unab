@@ -225,11 +225,14 @@ def test_filtros_por_comuna_prioridad_y_fecha(varias):
     assert prio.listado(hoy - timedelta(days=1)) == []
 
 
-def test_listado_solo_para_carabineros(client, varias, admin_casos, carabinero):
+def test_listado_para_ambos_roles(client, varias, admin_casos, carabinero):
     url = reverse("priorizacion:listado")
     assert client.get(url).status_code == 302  # sin sesión: al login
     client.force_login(admin_casos)
-    assert client.get(url).status_code == 403
+    r = client.get(url)
+    assert r.status_code == 200
+    texto = r.content.decode()  # solo consulta: no registra visitas
+    assert "Registrar visita" not in texto and "Pendiente de visita" in texto
     client.force_login(carabinero)
     r = client.get(url, {"comuna": "SANTIAGO"})
     assert r.status_code == 200
@@ -240,9 +243,22 @@ def test_listado_solo_para_carabineros(client, varias, admin_casos, carabinero):
 
 @pytest.mark.parametrize("nombre", ["listado", "exportar", "mapa", "visitas", "revisiones",
                                     "indicadores"])
-def test_ninguna_pantalla_para_el_administrador(client, admin_casos, nombre):
+def test_el_administrador_consulta_todas_las_pantallas(client, admin_casos, nombre):
     client.force_login(admin_casos)
-    assert client.get(reverse(f"priorizacion:{nombre}")).status_code == 403
+    assert client.get(reverse(f"priorizacion:{nombre}")).status_code == 200
+
+
+def test_el_administrador_no_registra_ni_edita_visitas(client, admin_casos, carabinero, persona):
+    instancia = caso(persona, dentro=False)
+    client.force_login(admin_casos)
+    url = reverse("priorizacion:visita_nueva", args=[persona.pk])
+    assert client.get(url).status_code == 403
+    assert client.post(url, {"resultado": "PRESENTE"}).status_code == 403
+    assert not VisitaPresencial.objects.exists()
+    visita = VisitaPresencial.objects.create(
+        persona=persona, clasificacion=instancia.clasificacion, funcionario=carabinero,
+        fecha_visita=timezone.now(), resultado=VisitaPresencial.Resultado.PRESENTE)
+    assert client.get(reverse("priorizacion:visita_editar", args=[visita.pk])).status_code == 403
 
 
 # --- S3-03: mapa -----------------------------------------------------------------------
@@ -336,6 +352,23 @@ def test_confirmar_identidad_dentro_queda_verificado(client, persona, carabinero
     client.post(url, {"decision": "mantener", "motivo": "Cambio de opinión posterior"})
     c.refresh_from_db()
     assert c.regla_codigo == "R-MAN-01"
+
+
+def test_el_administrador_de_casos_decide_la_revision(client, persona, admin_casos, carabinero):
+    c = caso(persona, bio=False).clasificacion
+    client.force_login(admin_casos)
+    assert c in list(client.get(reverse("priorizacion:revisiones")).context["pendientes"])
+    url = reverse("priorizacion:revision", args=[c.pk])
+    r = client.post(url, {"decision": "mantener", "motivo": "No es la misma persona"})
+    assert r.status_code == 302
+    c.refresh_from_db()
+    assert c.reclasificada_por == admin_casos and c.resultado == "ALERTA_BIOMETRIA"
+    assert Auditoria.objects.filter(accion="revision_verificacion", usuario=admin_casos).exists()
+    # Lo que decidió un rol ya no lo puede cambiar el otro
+    client.force_login(carabinero)
+    client.post(url, {"decision": "confirmar", "motivo": "Rasgos coinciden en ambas fotos"})
+    c.refresh_from_db()
+    assert c.reclasificada_por == admin_casos
 
 
 def test_confirmar_identidad_fuera_queda_alerta_gps(persona, carabinero):

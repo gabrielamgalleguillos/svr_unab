@@ -55,7 +55,9 @@ class LoginForm(AuthenticationForm):
 
 
 class UsuarioForm(forms.ModelForm):
-    """Alta y edición de cuentas de funcionarios de Carabineros (solo superusuario)."""
+    """Alta y edición de cuentas de funcionarios de Carabineros (superusuario o administrador de casos).
+
+    Solo ofrece los dos roles: desde aquí no se crean superusuarios."""
 
     ROLES = [(roles.ADMIN_CASOS, roles.ADMIN_CASOS), (roles.CARABINEROS, roles.CARABINEROS)]
 

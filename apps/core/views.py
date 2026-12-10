@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.db import connection
@@ -10,6 +11,7 @@ from django.utils import timezone
 from apps.personas.models import PersonaControlada
 from apps.priorizacion.models import Clasificacion
 
+from . import roles
 from .forms import LoginForm
 
 
@@ -48,3 +50,21 @@ def salud(request):
         return JsonResponse({"estado": "ok", "hora": timezone.localtime().isoformat()})
     except Exception:
         return JsonResponse({"estado": "error"}, status=503)
+
+
+@login_required
+def ayuda(request):
+    """Manual de usuario: cada rol ve el suyo; la responsable del proyecto ve todos."""
+    usuario = request.user
+    return render(request, "core/ayuda.html", {
+        "ver_responsable": usuario.is_superuser,
+        "ver_admin_casos": roles.tiene_rol(usuario, roles.ADMIN_CASOS),
+        "ver_carabineros": roles.tiene_rol(usuario, roles.CARABINEROS),
+        "tolerancia": settings.TOLERANCIA_MINUTOS,
+        "horas_enlace": settings.TOKEN_HORAS_EXPIRACION,
+        "intentos_run": settings.RUN_MAX_INTENTOS,
+        "bloqueo_run": settings.RUN_MINUTOS_BLOQUEO,
+        "intentos_selfie": settings.BIOMETRIA_MAX_INTENTOS,
+        "reintento": settings.NOTIFICACION_REINTENTO_MINUTOS,
+        "precision_gps": settings.GPS_PRECISION_MAX_METROS,
+    })

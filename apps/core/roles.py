@@ -26,6 +26,11 @@ PERMISOS = {
         ("verificacion", "add_instanciacontrol"),
         ("verificacion", "view_instanciacontrol"),
         ("notificaciones", "view_envionotificacion"),
+        # Consulta de priorización, visitas e indicadores, y decisión de la revisión manual
+        ("verificacion", "view_intentoverificacion"),
+        ("priorizacion", "view_clasificacion"),
+        ("priorizacion", "change_clasificacion"),
+        ("priorizacion", "view_visitapresencial"),
     ],
     CARABINEROS: [
         ("personas", "view_personacontrolada"),
