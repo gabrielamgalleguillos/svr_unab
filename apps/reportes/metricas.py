@@ -47,6 +47,23 @@ def _cumple(valor, condicion) -> bool | None:
     return None if valor is None else condicion(valor)
 
 
+def _precision(intento) -> float | None:
+    """Precisión del GPS de la verificación; None si no se capturó ubicación.
+
+    `suprimir_biometria` borra la latitud, la longitud y la precisión, pero conserva la distancia
+    y el detalle de la clasificación, que guarda la precisión con que se clasificó el control.
+    """
+    if intento.precision_metros is not None:
+        return intento.precision_metros
+    if intento.distancia_metros is None:
+        return None
+    clasificacion = getattr(intento.token.instancia, "clasificacion", None)
+    detalle = clasificacion.detalle if clasificacion else {}
+    if detalle.get("intento") == intento.pk:
+        return detalle.get("precision_metros")
+    return None
+
+
 def calcular(desde: date, hasta: date) -> list[Metrica]:
     inicio, fin = _limites(desde, hasta)
     m: list[Metrica] = []
@@ -77,17 +94,22 @@ def calcular(desde: date, hasta: date) -> list[Metrica]:
         f"{exitosos} de {evaluados.count()}"))
 
     # --- OE2: ubicación y notificación ---------------------------------------------------
-    con_run = intentos.filter(run_ok=True)
-    validas = con_run.filter(latitud__isnull=False,
-                             precision_metros__lte=settings.GPS_PRECISION_MAX_METROS).count()
-    tasa_gps = _pct(validas, con_run.count())
+    con_run = list(intentos.filter(run_ok=True).select_related("token__instancia__clasificacion"))
+    precisiones = [_precision(i) for i in con_run]
+    validas = sum(1 for p in precisiones if p is not None and p <= settings.GPS_PRECISION_MAX_METROS)
+    desconocidas = sum(1 for i, p in zip(con_run, precisiones)
+                       if p is None and i.distancia_metros is not None)
+    tasa_gps = _pct(validas, len(con_run))
     m.append(Metrica(
         "OE2", "Verificaciones con ubicación válida", tasa_gps, "%", "≥ 98 %",
         _cumple(tasa_gps, lambda v: v >= 98),
         f"Verificaciones con ubicación capturada y precisión de {settings.GPS_PRECISION_MAX_METROS}"
         " m o menos ÷ verificaciones que pasaron el RUN. Estar dentro o fuera de la geocerca "
-        "no influye: eso lo mide el cumplimiento.",
-        f"{validas} de {con_run.count()}"))
+        "no influye: eso lo mide el cumplimiento. Si la ubicación exacta ya se suprimió (Ley "
+        "21.719), se usa la precisión que quedó en la clasificación del control.",
+        f"{validas} de {len(con_run)}"
+        + (f"; {desconocidas} con ubicación capturada pero sin precisión conocida"
+           if desconocidas else "")))
 
     instancias = InstanciaControl.objects.filter(
         ventana_inicio__gte=inicio, ventana_inicio__lt=fin).exclude(

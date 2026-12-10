@@ -10,6 +10,7 @@ from apps.core.models import Consentimiento
 from apps.notificaciones.models import EnvioNotificacion
 from apps.priorizacion.tests.test_priorizacion import caso, crear_persona
 from apps.reportes import metricas
+from apps.verificacion.models import IntentoVerificacion
 
 pytestmark = pytest.mark.django_db
 
@@ -65,6 +66,29 @@ def test_mensaje_sin_abrir_ni_confirmar_no_cuenta_como_entregado(datos_persona, 
     assert por_nombre()["Notificación entregada por algún canal"].valor == 0
     notificar(caso(a, abierta=True), EnvioNotificacion.Estado.ENTREGADO)
     assert por_nombre()["Notificación entregada por algún canal"].valor == 50
+
+
+def test_ubicacion_valida_se_mantiene_tras_suprimir_la_ubicacion_exacta(datos_persona,
+                                                                       admin_casos):
+    a = crear_persona(datos_persona, admin_casos, 0)
+    caso(a)                                  # 10 m: válida
+    caso(a, precision=500)                   # imprecisa
+    caso(a, abierta=True)                    # sin verificación: no cuenta
+    nombre = "Verificaciones con ubicación válida"
+    antes = por_nombre()[nombre]
+    # lo que hace suprimir_biometria (QA-06): borra coordenadas y precisión, deja la distancia
+    IntentoVerificacion.objects.update(latitud=None, longitud=None, precision_metros=None)
+    despues = por_nombre()[nombre]
+    assert antes.valor == despues.valor == 50
+    assert despues.detalle == "1 de 2"
+
+
+def test_ubicacion_no_capturada_no_es_valida(datos_persona, admin_casos):
+    a = crear_persona(datos_persona, admin_casos, 0)
+    caso(a)
+    IntentoVerificacion.objects.update(latitud=None, longitud=None, precision_metros=None,
+                                       distancia_metros=None)
+    assert por_nombre()["Verificaciones con ubicación válida"].valor == 0
 
 
 def test_usuarios_cuentan_solo_si_tuvieron_control_en_el_periodo(datos_persona, admin_casos):
