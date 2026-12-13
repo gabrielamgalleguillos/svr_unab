@@ -1,0 +1,52 @@
+<p>Registra a las personas controladas, define su domicilio y su horario, las enrola, lanza controles, administra las cuentas de usuario, sigue la priorización y resuelve la revisión manual de las verificaciones.</p>
+
+<h2>Registrar una persona</h2>
+<ol>
+  <li>Entre a <b>Personas</b> y presione <b>Agregar</b>.</li>
+  <li>Complete RUN, nombres, apellidos, teléfono celular (con +56), correo (opcional), canal preferido, horario de control y fechas de la pena.</li>
+  <li>En <b>Dirección</b> escriba «calle número, comuna» y elija una sugerencia, o presione <b>Ubicar</b>. Revise en el mapa que el punto quede sobre la casa; puede arrastrarlo.</li>
+  <li>Ajuste el <b>radio de la geocerca</b>: el área alrededor del domicilio dentro de la cual la verificación se considera en casa.</li>
+  <li>Presione <b>Guardar</b>. La persona queda «Pendiente de enrolamiento».</li>
+</ol>
+<p>Para muchas personas a la vez use <b>Importar</b>: descargue la plantilla Excel, complétela, súbala y revise el resultado de cada fila.</p>
+
+<h2>Enrolar (registrar su rostro)</h2>
+<ol>
+  <li>En la ficha de la persona presione <b>Generar enlace de enrolamiento</b> y luego <b>Enviar por WhatsApp</b> o <b>Enviar por SMS</b>. Si la persona está con usted, también puede escanear el código QR que aparece.</li>
+  <li>La persona abre el enlace en su celular, lee y acepta el consentimiento, ingresa su RUN, fotografía su cédula y se toma una selfie.</li>
+  <li>Si el rostro coincide con la cédula, el enrolamiento se aprueba solo y la persona queda «Activa».</li>
+  <li>Si no se pudo confirmar, la ficha muestra las fotos y los botones <b>Aprobar</b> y <b>Rechazar</b>. Compárelas y decida.</li>
+  <li>Si el enlace venció o la persona tuvo problemas, use <b>Generar nuevo enlace</b>.</li>
+</ol>
+
+<h2>Editar o dar de baja</h2>
+<p>Desde la ficha use <b>Editar</b> para corregir datos o el domicilio. Cuando la pena termina, presione <b>Dar de baja</b> e indique el motivo: la persona deja de recibir controles, pero su historial se conserva.</p>
+
+<h2>Controles de verificación</h2>
+<ul>
+  <li><b>Control diario:</b> el sistema lo envía solo al comenzar el horario de control de cada persona activa.</li>
+  <li><b>Lanzar:</b> envía controles adicionales a <b>Todas</b> las personas activas, a una <b>Muestra aleatoria</b> o a <b>Una persona</b> buscándola por RUN.</li>
+  <li>Cada control dura {{ horas_enlace }} horas más {{ tolerancia }} minutos de tolerancia. Si la persona no verifica en ese tiempo, queda como «No verificó a tiempo».</li>
+</ul>
+
+<h2>Envíos</h2>
+<p>Muestra cada mensaje enviado, por qué canal y con qué resultado, y la tasa de entrega de hoy o de todo el período. El sistema prueba primero el canal preferido y, si falla, el siguiente (WhatsApp, SMS, correo). Si todos fallan, reintenta solo a los {{ reintento }} minutos mientras el control siga abierto.</p>
+
+<h2>Administración de usuarios</h2>
+<ol>
+  <li>Entre a <b>Administración</b> y presione <b>Nuevo usuario</b>.</li>
+  <li>Complete nombre completo, correo (con él se inicia sesión), rol (administrador de casos o funcionario de Carabineros) y una contraseña inicial.</li>
+  <li>Para cambiar la contraseña de alguien use <b>Contraseña</b>; para quitarle el acceso, <b>Editar</b> y desmarque «Cuenta activa».</li>
+</ol>
+
+<h2>Priorización, Visitas e Indicadores (consulta)</h2>
+<p>Puede ver las mismas pantallas que el funcionario de Carabineros para seguir cada caso: <b>Priorización</b> (con el <b>Mapa</b> y <b>Exportar CSV</b>), <b>Visitas</b> e <b>Indicadores</b>. Las visitas las registra solo el funcionario que fue al domicilio; donde él ve <b>Registrar visita</b>, usted ve «Pendiente de visita».</p>
+{% include "manuales/_clasificaciones.html" %}
+
+<h2>Revisión de verificaciones</h2>
+<p>Al igual que el funcionario de Carabineros, puede resolver las verificaciones diarias en que el rostro no se pudo confirmar:</p>
+<ol>
+  <li>Entre a <b>Revisión</b> y abra el caso con <b>Revisar</b>. Compare la selfie del enrolamiento con las de la verificación.</li>
+  <li>Escriba el motivo y presione <b>Confirmar identidad</b> (queda como verificado) o <b>Mantener alerta y visitar</b>.</li>
+  <li>La decisión queda registrada con su nombre. Lo que decida uno de los dos roles ya no lo puede decidir el otro.</li>
+</ol>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual de usuario – {{ titulo_rol }} – SVR</title>
+<style>
+  @page { size: A4; margin: 2cm 2cm 2cm 2cm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1f2937; }
+  .portada { height: 24cm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .portada .sigla { font-size: 40pt; font-weight: bold; color: #3730a3; margin: 0; }
+  .portada .sistema { font-size: 14pt; color: #4b5563; margin: 0.2cm 0 1.5cm; }
+  .portada .titulo { font-size: 24pt; font-weight: bold; margin: 0; }
+  .portada .rol { font-size: 16pt; color: #4338ca; margin: 0.3cm 0 2cm; }
+  h1 { font-size: 16pt; color: #3730a3; border-bottom: 2px solid #3730a3; padding-bottom: 0.15cm; margin: 0 0 0.4cm; }
+  h2 { font-size: 12pt; color: #111827; margin: 0.6cm 0 0.2cm; break-after: avoid; page-break-after: avoid; }
+  h2 + p, h2 + ol, h2 + ul { break-before: avoid; }
+  .capitulo { page-break-before: always; }
+  .indice ol { padding-left: 0.6cm; }
+  ol, ul { padding-left: 0.7cm; margin: 0.15cm 0; }
+  li { margin: 0.08cm 0; }
+  p { margin: 0.15cm 0; }
+  code { font-family: Consolas, monospace; background: #f3f4f6; padding: 0 3px; }
+  table { width: 100%; border-collapse: collapse; margin: 0.3cm 0; font-size: 9.5pt; }
+  th { background: #eef2ff; text-align: left; }
+  th, td { border: 1px solid #d1d5db; padding: 4px 6px; vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  dt { font-weight: bold; margin-top: 0.3cm; }
+  dd { margin: 0.05cm 0 0 0.5cm; }
+  .nota { background: #eef2ff; border-left: 3px solid #4338ca; padding: 0.2cm 0.3cm; margin: 0.3cm 0; }
+  /* En pantalla (dentro de Ayuda): hoja centrada, sin la altura fija de la portada */
+  @media screen {
+    html { background: #f3f4f6; }
+    body { max-width: 19cm; margin: 0 auto; background: #fff; padding: 1cm 1.5cm; }
+    .portada { height: auto; padding: 2cm 0; }
+    .capitulo { border-top: 1px solid #e5e7eb; margin-top: 1cm; padding-top: 0.6cm; }
+  }
+</style>
+</head>
+<body>
+<section class="portada">
+  <p class="sigla">SVR</p>
+  <p class="sistema">Sistema de Verificación Remota de Penas Sustitutivas</p>
+  <p class="titulo">Manual de usuario</p>
+  <p class="rol">{{ titulo_rol }}</p>
+</section>
+
+<section class="indice">
+  <h1>Contenido</h1>
+  <ol>
+    {% for capitulo in capitulos %}<li>{{ capitulo.1 }}</li>{% endfor %}
+  </ol>
+  <div class="nota">El SVR apoya la fiscalización de la reclusión parcial nocturna: no reemplaza la visita presencial, ayuda a decidir a quién visitar primero.</div>
+</section>
+
+{% for capitulo in capitulos %}
+<section class="capitulo">
+  <h1>{{ forloop.counter }}. {{ capitulo.1 }}</h1>
+  {% include capitulo.0 %}
+</section>
+{% endfor %}
+</body>
+</html>

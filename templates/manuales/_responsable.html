@@ -1,0 +1,21 @@
+<p>Tiene acceso a todo lo que ven los otros dos roles (sus capítulos están en este mismo manual) y además a dos pantallas propias: Métricas y Disponibilidad. La administración de usuarios la comparte con el administrador de casos, pero solo usted puede gestionar cuentas de superusuario.</p>
+
+<h2>Administración de usuarios</h2>
+<p>Funciona igual que para el administrador de casos (vea «Administración de usuarios» en su capítulo). Las cuentas de superusuario solo las ve usted en esa pantalla (el administrador de casos no las ve) y no son editables allí: se gestionan desde el panel de Django (<code>/admin/</code>).</p>
+
+<h2>Métricas</h2>
+<p>Muestra las siete métricas de los objetivos OE1 a OE4 con su valor, el criterio de éxito, si cumple y la fórmula. Elija <b>Desde</b> y <b>Hasta</b> con los días del piloto y presione <b>Ver</b>; <b>Descargar CSV</b> entrega la misma tabla para Excel.</p>
+
+<h2>Disponibilidad</h2>
+<p>El sistema se consulta a sí mismo cada minuto por su dirección pública. La pantalla muestra el porcentaje de tiempo disponible (meta: 99 % o más) y cada caída con su causa. Use el filtro <b>Hasta</b> para medir solo el período que le interese. Si el computador se apaga o suspende, ese tiempo cuenta como caída.</p>
+
+<h2>Antes de cada jornada</h2>
+<ol>
+  <li>Encienda MySQL en el panel de XAMPP y abra Docker Desktop (allí corre el servidor de WhatsApp).</li>
+  <li>Ejecute <code>scripts\tunel.ps1</code>: muestra la dirección pública del día. Esa dirección cambia cada vez que se reinicia, y el servicio gratuito de túneles puede rechazar varios reinicios seguidos.</li>
+  <li>Para el SMS, el celular con SMS Gateway debe estar en el mismo Wi-Fi que el computador.</li>
+  <li>Al terminar, cierre el túnel con Ctrl+C y detenga MySQL en XAMPP <b>antes</b> de apagar el computador.</li>
+</ol>
+
+<h2>Actualizar estos manuales</h2>
+<p>Los PDF se generan con <code>python manage.py generar_manuales</code>. Vuelva a ejecutarlo si cambia algún plazo o límite en la configuración, para que los manuales muestren los valores vigentes.</p>

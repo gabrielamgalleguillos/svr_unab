@@ -1,17 +1,18 @@
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.db import connection
-from django.http import JsonResponse
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from apps.personas.models import PersonaControlada
 from apps.priorizacion.models import Clasificacion
 
-from . import roles
+from . import manuales, roles
 from .forms import LoginForm
 
 
@@ -54,17 +55,43 @@ def salud(request):
 
 @login_required
 def ayuda(request):
-    """Manual de usuario: cada rol ve el suyo; la responsable del proyecto ve todos."""
-    usuario = request.user
-    return render(request, "core/ayuda.html", {
-        "ver_responsable": usuario.is_superuser,
-        "ver_admin_casos": roles.tiene_rol(usuario, roles.ADMIN_CASOS),
-        "ver_carabineros": roles.tiene_rol(usuario, roles.CARABINEROS),
-        "tolerancia": settings.TOLERANCIA_MINUTOS,
-        "horas_enlace": settings.TOKEN_HORAS_EXPIRACION,
-        "intentos_run": settings.RUN_MAX_INTENTOS,
-        "bloqueo_run": settings.RUN_MINUTOS_BLOQUEO,
-        "intentos_selfie": settings.BIOMETRIA_MAX_INTENTOS,
-        "reintento": settings.NOTIFICACION_REINTENTO_MINUTOS,
-        "precision_gps": settings.GPS_PRECISION_MAX_METROS,
-    })
+    """Muestra al usuario el manual en PDF de su propio rol."""
+    clave = manuales.rol_manual(request.user)
+    contexto = {"clave": clave}
+    if clave:
+        contexto.update(titulo_rol=manuales.MANUALES[clave][1],
+                        disponible=manuales.ruta_pdf(clave).exists())
+    return render(request, "core/ayuda.html", contexto)
+
+
+@login_required
+@xframe_options_sameorigin
+def manual_ver(request):
+    """El manual del rol como página, para leerlo dentro de Ayuda en cualquier navegador."""
+    clave = manuales.rol_manual(request.user)
+    if not clave:
+        raise PermissionDenied
+    return HttpResponse(manuales.html(clave))
+
+
+@login_required
+@xframe_options_sameorigin
+def manual_pdf(request):
+    """Entrega solo el PDF del rol del usuario; ?descargar=1 lo baja como archivo."""
+    clave = manuales.rol_manual(request.user)
+    if not clave:
+        raise PermissionDenied
+    ruta = manuales.ruta_pdf(clave)
+    if not ruta.exists():
+        raise Http404("El manual aún no se ha generado.")
+    return FileResponse(ruta.open("rb"), content_type="application/pdf",
+                        as_attachment=bool(request.GET.get("descargar")), filename=ruta.name)
+
+
+def instructivo_pdf(request):
+    """Instructivo de la persona controlada: público, porque ella no tiene cuenta."""
+    ruta = manuales.ruta_pdf(manuales.INSTRUCTIVO)
+    if not ruta.exists():
+        raise Http404("El instructivo aún no se ha generado.")
+    return FileResponse(ruta.open("rb"), content_type="application/pdf",
+                        as_attachment=bool(request.GET.get("descargar")), filename=ruta.name)

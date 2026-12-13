@@ -1,0 +1,27 @@
+<p>Usa los resultados de las verificaciones para decidir a quién visitar primero, revisa los casos dudosos y registra las visitas.</p>
+
+<h2>Priorización</h2>
+<p>Muestra una fila por persona con su caso más grave del día, ordenada por prioridad. Use los filtros para elegir la fecha y acotar por comuna o prioridad, y <b>Exportar CSV</b> para llevar la lista en Excel. El botón <b>Mapa</b> muestra los domicilios, sus geocercas y la última ubicación reportada.</p>
+{% include "manuales/_clasificaciones.html" %}
+
+<h2>Revisión</h2>
+<p>Aquí llegan solo las verificaciones diarias en que el rostro no se pudo confirmar; también las puede resolver el administrador de casos. Los enrolamientos dudosos no van aquí: se resuelven en la ficha de la persona.</p>
+<ol>
+  <li>Abra el caso con <b>Revisar</b> y compare la selfie del enrolamiento con las de la verificación.</li>
+  <li>Escriba el motivo y presione <b>Confirmar identidad</b> (queda como verificado) o <b>Mantener alerta y visitar</b>.</li>
+  <li>Su decisión queda registrada con su nombre y no la cambia una clasificación automática posterior.</li>
+</ol>
+
+<h2>Visitas</h2>
+<ol>
+  <li>Desde la priorización presione <b>Registrar visita</b> en la persona que visitó.</li>
+  <li>En «Identificación de la persona» use <b>Ver fotos</b> para confirmar a quién encontró, y revise en el mapa el domicilio y el punto desde donde verificó.</li>
+  <li>Indique la fecha, el resultado (Presente en el domicilio, Ausente, Domicilio no ubicado u Otro) y observaciones, y presione <b>Guardar visita</b>.</li>
+  <li>En <b>Visitas</b> puede corregir solo las visitas que registró usted.</li>
+</ol>
+
+<h2>Indicadores</h2>
+<p>Muestra el cumplimiento del período y la reducción de visitas a personas cumplidoras: cuántas visitas se ahorraron gracias a las verificaciones remotas.</p>
+
+<h2>Lanzar y Envíos</h2>
+<p>Puede enviar controles sorpresa desde <b>Lanzar</b> (a todas, a una muestra aleatoria o a una persona por RUN) y ver el resultado de cada mensaje en <b>Envíos</b>. Cada control dura {{ horas_enlace }} horas más {{ tolerancia }} minutos de tolerancia.</p>

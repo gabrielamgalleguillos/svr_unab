@@ -36,6 +36,8 @@ administra_usuarios = roles.rol_requerido(roles.ADMIN_CASOS)
 def lista(request):
     q = request.GET.get("q", "").strip()
     usuarios = Usuario.objects.prefetch_related("groups").order_by("-is_active", "nombre_completo")
+    if not request.user.is_superuser:
+        usuarios = usuarios.filter(is_superuser=False)  # el administrador de casos no ve al supervisor
     if q:
         usuarios = usuarios.filter(Q(nombre_completo__icontains=q) | Q(email__icontains=q)
                                    | Q(codigo_funcionario__icontains=q))

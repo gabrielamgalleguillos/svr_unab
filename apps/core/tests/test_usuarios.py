@@ -90,3 +90,13 @@ def test_cambiar_contrasena(cliente_super, carabinero):
 
 def test_no_se_edita_otro_superusuario(cliente_super, superusuario):
     assert cliente_super.get(reverse("core:usuario_editar", args=[superusuario.pk])).status_code == 404
+
+
+def test_el_administrador_de_casos_no_ve_al_supervisor(client, admin_casos, superusuario):
+    client.force_login(admin_casos)
+    html = client.get(reverse("core:usuarios")).content.decode()
+    assert superusuario.email not in html and admin_casos.email in html
+    html = client.get(reverse("core:usuarios"), {"q": "super"}).content.decode()
+    assert superusuario.email not in html
+    client.force_login(superusuario)
+    assert superusuario.email in client.get(reverse("core:usuarios")).content.decode()

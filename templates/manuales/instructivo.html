@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Instructivo para la persona controlada – SVR</title>
+<style>
+  @page { size: A4; margin: 1.6cm 1.8cm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11.5pt; line-height: 1.5; color: #1f2937; }
+  .encabezado { border-bottom: 3px solid #3730a3; padding-bottom: 0.3cm; margin-bottom: 0.5cm; }
+  .sigla { font-size: 22pt; font-weight: bold; color: #3730a3; margin: 0; }
+  .sistema { font-size: 10pt; color: #4b5563; margin: 0; }
+  h1 { font-size: 17pt; margin: 0.3cm 0 0; }
+  h2 { font-size: 13pt; color: #3730a3; margin: 0.55cm 0 0.15cm; break-after: avoid; page-break-after: avoid; }
+  h2 + p, h2 + ol, h2 + ul { break-before: avoid; }
+  ol, ul { padding-left: 0.7cm; margin: 0.15cm 0; }
+  li { margin: 0.1cm 0; }
+  p { margin: 0.15cm 0; }
+  section { break-inside: avoid; page-break-inside: avoid; }
+  .recuadro { background: #eef2ff; border-left: 4px solid #4338ca; padding: 0.25cm 0.4cm; margin: 0.4cm 0; }
+  .pie { margin-top: 0.8cm; font-size: 9pt; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 0.2cm; }
+  @media screen {
+    html { background: #f3f4f6; }
+    body { max-width: 19cm; margin: 0 auto; background: #fff; padding: 1cm 1.5cm; }
+  }
+</style>
+</head>
+<body>
+<div class="encabezado">
+  <p class="sigla">SVR</p>
+  <p class="sistema">Sistema de Verificación Remota de Penas Sustitutivas</p>
+  <h1>Instructivo para la persona controlada</h1>
+</div>
+
+<p>Con este sistema usted puede demostrar desde su celular que está cumpliendo su reclusión parcial nocturna en su domicilio. No necesita crear una cuenta ni instalar ninguna aplicación: todo se hace desde un enlace que le llega al teléfono.</p>
+
+<div class="recuadro"><b>Importante:</b> cada enlace es personal y sirve una sola vez. No lo comparta con nadie. Carabineros puede seguir realizando visitas a su domicilio.</div>
+
+<section>
+  <h2>1. La primera vez: enrolamiento</h2>
+  <p>Sirve para registrar su rostro. Lo hace una sola vez.</p>
+  <ol>
+    <li>Recibirá un mensaje de Carabineros por WhatsApp o SMS con un enlace. También pueden mostrarle un código QR para escanear. El enlace vence en {{ horas_enrolamiento }} horas.</li>
+    <li>Abra el enlace y lea el consentimiento: explica qué datos se usan, cómo se protegen y cuáles son sus derechos. Si está de acuerdo, marque la casilla y presione <b>Continuar</b>.</li>
+    <li>Ingrese su RUN.</li>
+    <li>Ponga su cédula de identidad (lado de la foto) sobre una mesa lisa y encuádrela en el marco. La foto se toma sola cuando se ve nítida. Revise que se lea bien y presione <b>Usar esta foto</b>.</li>
+    <li>Tómese una selfie con el rostro centrado.</li>
+    <li>Espere el mensaje «Enrolamiento recibido». Ya puede cerrar la página.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>2. Cada control de cumplimiento</h2>
+  <p>Recibirá un mensaje al comenzar su horario de control y, a veces, en otros momentos. El mensaje indica la hora límite para responder.</p>
+  <ol>
+    <li>Abra el enlace <b>estando en su domicilio</b>.</li>
+    <li>Ingrese su RUN. Tiene {{ intentos_run }} intentos; si se equivoca en todos, deberá esperar {{ bloqueo_run }} minutos.</li>
+    <li>Presione <b>Compartir mi ubicación</b> y acepte el permiso que le pide el teléfono. La ubicación solo se usa para confirmar que está en su domicilio en ese momento.</li>
+    <li>Tómese una selfie. Si no se pudo confirmar su rostro, podrá intentarlo de nuevo ({{ intentos_selfie }} intentos en total).</li>
+    <li>Espere el mensaje «Proceso completado». Ya puede cerrar la página.</li>
+  </ol>
+  <p>Al terminar, el sistema no le muestra un resultado: la información la revisa Carabineros.</p>
+</section>
+
+<section>
+  <h2>3. Consejos para que todo salga bien</h2>
+  <ul>
+    <li>Use un lugar con buena luz, con el rostro descubierto: sin lentes de sol, gorro ni mascarilla.</li>
+    <li>Active el GPS (ubicación) del celular. Si la ubicación sale imprecisa, acérquese a una ventana dentro de su casa.</li>
+    <li>Responda lo antes posible: si no responde dentro del plazo, el control queda como no verificado.</li>
+    <li>Mientras dice «Procesando…», no cierre la página.</li>
+    <li>Si la cámara no toma la foto sola, a los pocos segundos aparece el botón <b>Tomar la foto ahora</b>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>4. Si algo falla</h2>
+  <ul>
+    <li><b>El enlace no funciona o dice que no está disponible:</b> puede haber vencido o ya haberse usado. Avise a Carabineros para que le envíen uno nuevo.</li>
+    <li><b>El teléfono no pide permiso para la cámara o la ubicación:</b> revise en la configuración del navegador que esos permisos estén permitidos y vuelva a abrir el enlace.</li>
+    <li><b>Cambió su número de teléfono o su domicilio:</b> avise a Carabineros para que actualicen sus datos.</li>
+  </ul>
+</section>
+
+<p class="pie">Sus derechos sobre sus datos personales y cómo ejercerlos están descritos en el consentimiento que aceptó al enrolarse.</p>
+</body>
+</html>

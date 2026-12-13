@@ -1,0 +1,12 @@
+<table>
+  <thead><tr><th>Resultado</th><th>Qué significa</th><th>Prioridad</th></tr></thead>
+  <tbody>
+    <tr><td>Alerta de seguridad</td><td>Señales de suplantación, por ejemplo una foto de una pantalla. No va a Revisión: se visita.</td><td>Alta</td></tr>
+    <tr><td>No verificó a tiempo</td><td>No completó el control dentro del plazo.</td><td>Alta</td></tr>
+    <tr><td>Fuera de la geocerca</td><td>El rostro coincide, pero estaba fuera de su domicilio.</td><td>Alta</td></tr>
+    <tr><td>Fuera de la geocerca y falla biométrica</td><td>Fuera del domicilio y el rostro no se confirmó.</td><td>Alta</td></tr>
+    <tr><td>Falla biométrica</td><td>En su domicilio, pero el rostro no se confirmó en {{ intentos_selfie }} intentos. Va a Revisión.</td><td>Media</td></tr>
+    <tr><td>GPS de baja precisión</td><td>La ubicación tuvo un margen de error de más de {{ precision_gps }} m.</td><td>Media</td></tr>
+    <tr><td>Cumplimiento verificado</td><td>Rostro confirmado y dentro de su domicilio a tiempo.</td><td>Baja</td></tr>
+  </tbody>
+</table>

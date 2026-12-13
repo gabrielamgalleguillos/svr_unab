@@ -8,9 +8,10 @@ from apps.core import forms as formularios
 
 # Rutas públicas por diseño: el ingreso, el monitor de disponibilidad y los enlaces de un solo
 # uso de la persona controlada (protegidos por el token, no por una sesión). Las maquetas de las
-# pantallas de la persona también son públicas: solo muestran datos ficticios fijos.
-PUBLICAS = {"core:login", "core:salud", "maquetas:ingreso", "maquetas:enrolamiento",
-            "maquetas:verificacion"}
+# pantallas de la persona también son públicas: solo muestran datos ficticios fijos, igual que el
+# instructivo en PDF de la persona controlada (no tiene cuenta para entrar a Ayuda).
+PUBLICAS = {"core:login", "core:salud", "core:instructivo_pdf", "maquetas:ingreso",
+            "maquetas:enrolamiento", "maquetas:verificacion"}
 PUBLICAS_CON_TOKEN = {"biometria", "verificacion"}
 PASOS_CON_TOKEN = {"enrolamiento", "consentimiento", "run", "fotos", "estado", "verificar",
                    "ubicacion", "selfie"}

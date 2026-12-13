@@ -280,7 +280,8 @@ def test_control_sin_responder_y_revision_manual_de_la_verificacion(admin_casos,
     noche1 = InstanciaControl.objects.exclude(tipo="ENROLAMIENTO").get(persona=persona)
     InstanciaControl.objects.filter(pk=noche1.pk).update(
         ventana_fin=timezone.now() - timedelta(seconds=1))
-    tareas.revisar()
+    # Solo el cierre: revisar() completo crearía el control diario si la prueba corre entre 22:00 y 06:00
+    tareas.cerrar_vencidas()
     noche1.refresh_from_db()
     assert noche1.estado == "EXPIRADA"
     assert (noche1.clasificacion.resultado, noche1.clasificacion.prioridad) == (

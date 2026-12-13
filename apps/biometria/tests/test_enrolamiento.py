@@ -382,3 +382,9 @@ def test_consentimiento_indica_como_ejercer_los_derechos(client, persona, enlace
     import hashlib
     c = Consentimiento.objects.get()
     assert c.hash_texto == hashlib.sha256(texto.encode()).hexdigest()
+
+
+def test_la_pagina_de_enrolamiento_enlaza_el_instructivo(client, enlace):
+    respuesta = client.get(enlace)
+    assert respuesta.status_code == 200
+    assert reverse("core:instructivo_pdf") in respuesta.content.decode()
