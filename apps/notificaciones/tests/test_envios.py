@@ -174,12 +174,33 @@ def test_whatsapp_caido_o_con_error_devuelve_fallido():
         assert canal.enviar("+56912345678", "hola").error == "HTTP 401"
 
 
-@pytest.mark.parametrize("original,esperado", [("DELIVERY_ACK", "ENTREGADO"), ("READ", "LEIDO"),
-                                               ("ERROR", "FALLIDO"), ("RARO", None)])
-def test_whatsapp_estados(original, esperado):
+def _mensajes(id_externo, *estados):
+    return {"messages": {"records": [{"key": {"id": id_externo},
+                                      "MessageUpdate": [{"status": s} for s in estados]}]}}
+
+
+@pytest.mark.parametrize("historial,esperado", [
+    (["SERVER_ACK", "DELIVERY_ACK"], "ENTREGADO"),
+    (["DELIVERY_ACK", "SERVER_ACK", "READ"], "LEIDO"),
+    (["SERVER_ACK"], "ENVIADO"),
+    (["SERVER_ACK", "ERROR", "DELIVERY_ACK"], "ENTREGADO"),
+    (["ERROR"], "FALLIDO"),
+    (["RARO"], None),
+    ([], None),
+])
+def test_whatsapp_estado_segun_historial_del_mensaje(historial, esperado):
     canal = canales.WhatsAppEvolution("http://wa.test", "clave", "svr")
-    with mock.patch.object(requests, "post", return_value=respuesta(json=[{"status": original}])):
+    with mock.patch.object(requests, "post", return_value=respuesta(json=_mensajes("A1", *historial))) as p:
         assert canal.consultar_estado("A1") == esperado
+    assert p.call_args.args[0] == "http://wa.test/chat/findMessages/svr"
+    assert p.call_args.kwargs["json"] == {"where": {"key": {"id": "A1"}}}
+
+
+def test_whatsapp_estado_ignora_otros_mensajes():
+    # Si el proveedor devolviera otro mensaje, no se toma su estado
+    canal = canales.WhatsAppEvolution("http://wa.test", "clave", "svr")
+    with mock.patch.object(requests, "post", return_value=respuesta(json=_mensajes("OTRO", "READ"))):
+        assert canal.consultar_estado("A1") is None
 
 
 def test_sms_envia_y_consulta_estado():
@@ -200,7 +221,7 @@ def test_actualizar_estado_marca_la_entrega(instancia, token):
     envio = Envio.objects.create(instancia=instancia, token=token, canal="WHATSAPP",
                                  destino_enmascarado="x", estado="ENVIADO", id_externo="A1")
     with mock.patch.object(requests, "post",
-                           return_value=respuesta(json=[{"status": "DELIVERY_ACK"}])):
+                           return_value=respuesta(json=_mensajes("A1", "SERVER_ACK", "DELIVERY_ACK"))):
         tareas.actualizar_estados()
     envio.refresh_from_db()
     assert envio.estado == "ENTREGADO" and envio.entregado_en

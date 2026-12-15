@@ -63,15 +63,24 @@ class WhatsAppEvolution(CanalNotificacion):
         except (requests.RequestException, ValueError) as e:
             return _fallido(type(e).__name__)
 
+    # Del más avanzado al menos: un mensaje leído también fue entregado
+    PRIORIDAD = ("READ", "PLAYED", "DELIVERY_ACK", "SERVER_ACK", "PENDING", "ERROR")
+
     def consultar_estado(self, id_externo: str) -> str | None:
+        # findStatusMessage ignora el filtro por keyId y devuelve los estados de otros mensajes,
+        # así que se lee el historial de estados (MessageUpdate) del propio mensaje.
         try:
-            r = requests.post(f"{self.url_base}/chat/findStatusMessage/{self.instancia}",
-                              json={"where": {"keyId": id_externo}},
+            r = requests.post(f"{self.url_base}/chat/findMessages/{self.instancia}",
+                              json={"where": {"key": {"id": id_externo}}},
                               headers=self.cabeceras, timeout=TIMEOUT_SEGUNDOS)
             datos = r.json()
-            registros = datos if isinstance(datos, list) else datos.get("records", [])
-            return self.ESTADOS.get(registros[0].get("status")) if registros else None
-        except (requests.RequestException, ValueError, AttributeError, IndexError):
+            registros = (datos.get("messages") or {}).get("records", []) if isinstance(datos, dict) else []
+            registros = [m for m in registros if (m.get("key") or {}).get("id") == id_externo]
+            if not registros:
+                return None
+            vistos = {u.get("status") for u in registros[0].get("MessageUpdate") or []}
+            return next((self.ESTADOS[s] for s in self.PRIORIDAD if s in vistos), None)
+        except (requests.RequestException, ValueError, AttributeError):
             return None
 
 
